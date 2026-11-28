@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useAdminFloorPlans } from "../../api/admin";
+import type { Drawing } from "../../api/types";
 import { PlusIcon } from "../../components/icons";
 import { EmptyState, ErrorNote, Loading } from "../../components/ui";
+import { AiPlanAssist } from "./AiPlanAssist";
 import { DrawingEditor } from "./DrawingEditor";
 import { mayDiscard } from "./unsaved";
 
@@ -16,6 +18,8 @@ export function DrawStep({
 }) {
   const plans = useAdminFloorPlans(eventId);
   const [planId, setPlanId] = useState<number | null>(null);
+  // The AI's drawing, used until the refetched plan carries it; the editor remounts on it.
+  const [traced, setTraced] = useState<{ planId: number; drawing: Drawing; n: number } | null>(null);
 
   if (!plans.data) return plans.error ? <ErrorNote error={plans.error} /> : <Loading />;
   if (plans.data.length === 0) {
@@ -53,7 +57,23 @@ export function DrawStep({
           ))}
         </div>
       )}
-      <DrawingEditor key={plan.id} eventId={eventId} plan={plan} onDirtyChange={onDirtyChange} />
+      <AiPlanAssist
+        key={`ai-${plan.id}`}
+        eventId={eventId}
+        plan={plan}
+        findRooms={false}
+        onResult={(result) => {
+          if (result.drawing) {
+            setTraced({ planId: plan.id, drawing: result.drawing, n: (traced?.n ?? 0) + 1 });
+          }
+        }}
+      />
+      <DrawingEditor
+        key={`${plan.id}-${traced?.planId === plan.id ? traced.n : 0}`}
+        eventId={eventId}
+        plan={traced?.planId === plan.id ? { ...plan, drawing: traced.drawing } : plan}
+        onDirtyChange={onDirtyChange}
+      />
     </div>
   );
 }

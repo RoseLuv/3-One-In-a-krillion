@@ -9,6 +9,7 @@ import {
   TrashIcon,
 } from "../../components/icons";
 import { ErrorNote, Field } from "../../components/ui";
+import { AiPlanAssist, type ProposedRoom } from "./AiPlanAssist";
 import { hasContent } from "../map/drawing";
 import { DrawingLayer } from "../map/DrawingLayer";
 import { polygonPath } from "../map/geometry";
@@ -24,6 +25,8 @@ interface Tag {
   location_text: string;
   capacity: string;
   outline: Point[];
+  /** Set while an AI-proposed room is unsaved: how sure the AI was of its outline. */
+  aiConfidence?: number;
 }
 
 type Mode = "select" | "rect" | "polygon";
@@ -34,6 +37,26 @@ type Draft =
 const MIN_RECT = 0.005;
 const SNAP_PX = 10; // clicking this close to the first vertex closes a polygon
 const DUPLICATE_PX = 6; // ignores the second click of a double-click
+const MOVE_PX = 3; // a smaller drag on a room is a click, not a move
+
+/** An axis-aligned rectangle keeps its shape when a corner is dragged. */
+const isRect = (outline: Point[]) =>
+  outline.length === 4 &&
+  outline.every((a, i) => {
+    const b = outline[(i + 1) % 4];
+    return Math.abs(a[0] - b[0]) < 1e-6 || Math.abs(a[1] - b[1]) < 1e-6;
+  });
+
+const rectFrom = (a: Point, b: Point): Point[] => {
+  const [left, right] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])];
+  const [top, bottom] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])];
+  return [
+    [left, top],
+    [right, top],
+    [right, bottom],
+    [left, bottom],
+  ];
+};
 
 const tagFromRoom = (room: AdminRoom): Tag => ({
   key: `room-${room.id}`,
@@ -79,6 +102,7 @@ export function FloorPlanTagger({
   const [mode, setMode] = useState<Mode>("rect");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [dragVertex, setDragVertex] = useState<{ key: string; index: number } | null>(null);
+  const [dragRoom, setDragRoom] = useState<{ key: string; start: Point; outline: Point[]; moved: boolean } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [screenWidth, setScreenWidth] = useState(plan.image_w);
   const nextKey = useRef(1);
@@ -154,6 +178,40 @@ export function FloorPlanTagger({
     setMode("select");
   };
 
+  /** Add the AI's outlines as unsaved, unnamed rooms, skipping ones already outlined here. */
+  const addProposals = (proposals: ProposedRoom[]) => {
+    const box = (outline: Point[]) => {
+      const xs = outline.map((v) => v[0]);
+      const ys = outline.map((v) => v[1]);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    // Share of the smaller box that the other one covers.
+    const overlap = (a: number[], b: number[]) => {
+      const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+      const h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+      if (w <= 0 || h <= 0) return 0;
+      return (w * h) / Math.min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]));
+    };
+    const existing = tags.map((t) => box(t.outline));
+    const fresh = proposals.filter((r) => !existing.some((e) => overlap(box(r.outline), e) > 0.6));
+    setTags((all) => [
+      ...all,
+      ...fresh.map((r) => ({
+        key: `new-${nextKey.current++}`,
+        id: null,
+        code: "",
+        name: "",
+        location_text: "",
+        capacity: "",
+        outline: r.outline,
+        aiConfidence: r.confidence,
+      })),
+    ]);
+    setMode("select");
+    setSelectedKey(null);
+    return fresh.length;
+  };
+
   const updateTag = (key: string, patch: Partial<Tag>) =>
     setTags((all) => all.map((t) => (t.key === key ? { ...t, ...patch } : t)));
 
@@ -213,12 +271,31 @@ export function FloorPlanTagger({
     const point = pointFrom(event);
     if (dragVertex) {
       setTags((all) =>
-        all.map((t) =>
-          t.key === dragVertex.key
-            ? { ...t, outline: t.outline.map((v, i) => (i === dragVertex.index ? point : v)) }
-            : t,
-        ),
+        all.map((t) => {
+          if (t.key !== dragVertex.key) return t;
+          if (isRect(t.outline)) {
+            // Resize: the opposite corner stays put, the shape stays a rectangle.
+            const outline = rectFrom(t.outline[(dragVertex.index + 2) % 4], point);
+            const index = outline.findIndex((v) => v[0] === point[0] && v[1] === point[1]);
+            if (index >= 0 && index !== dragVertex.index) setDragVertex({ ...dragVertex, index });
+            return { ...t, outline };
+          }
+          return { ...t, outline: t.outline.map((v, i) => (i === dragVertex.index ? point : v)) };
+        }),
       );
+    } else if (dragRoom) {
+      const dx = point[0] - dragRoom.start[0];
+      const dy = point[1] - dragRoom.start[1];
+      if (!dragRoom.moved && screenDistance(point, dragRoom.start) < MOVE_PX) return;
+      // Move the whole room, keeping it inside the plan.
+      const xs = dragRoom.outline.map((v) => v[0]);
+      const ys = dragRoom.outline.map((v) => v[1]);
+      const sx = Math.min(Math.max(dx, -Math.min(...xs)), 1 - Math.max(...xs));
+      const sy = Math.min(Math.max(dy, -Math.min(...ys)), 1 - Math.max(...ys));
+      if (!dragRoom.moved) setDragRoom({ ...dragRoom, moved: true });
+      updateTag(dragRoom.key, {
+        outline: dragRoom.outline.map(([x, y]) => [x + sx, y + sy] as Point),
+      });
     } else if (draft?.kind === "rect") {
       setDraft({ ...draft, end: point });
     } else if (draft?.kind === "polygon") {
@@ -227,8 +304,9 @@ export function FloorPlanTagger({
   };
 
   const onPointerUp = (event: PointerEvent<SVGSVGElement>) => {
-    if (dragVertex) {
+    if (dragVertex || dragRoom) {
       setDragVertex(null);
+      setDragRoom(null);
       return;
     }
     if (draft?.kind !== "rect") return;
@@ -307,7 +385,7 @@ export function FloorPlanTagger({
             {mode === "rect" && "Drag to draw a room."}
             {mode === "polygon" &&
               "Click points · Enter, double-click or the first point to close · Esc cancels"}
-            {mode === "select" && "Click a room to edit it. Drag its corners to move them."}
+            {mode === "select" && "Click a room to edit it. Drag inside it to move it, drag its corners to resize it."}
           </p>
           <div role="group" aria-label="Zoom" className="flex items-center gap-1">
             <button
@@ -353,6 +431,7 @@ export function FloorPlanTagger({
             onPointerUp={onPointerUp}
             onPointerCancel={() => {
               setDragVertex(null);
+              setDragRoom(null);
               if (draft?.kind === "rect") setDraft(null);
             }}
             onClick={onClick}
@@ -379,10 +458,18 @@ export function FloorPlanTagger({
                     stroke={color}
                     strokeWidth={2}
                     vectorEffect="non-scaling-stroke"
-                    className="cursor-pointer"
+                    className={active ? "cursor-move touch-none" : "cursor-pointer"}
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       setSelectedKey(tag.key);
+                      // Dragging inside a room moves it.
+                      e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId);
+                      setDragRoom({
+                        key: tag.key,
+                        start: pointFrom({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }),
+                        outline: tag.outline,
+                        moved: false,
+                      });
                     }}
                   />
                   {/* Monospace, so the background width can follow the code's length. */}
@@ -458,12 +545,29 @@ export function FloorPlanTagger({
       </div>
 
       <aside className="space-y-3">
+        {!selected && (
+          <AiPlanAssist
+            eventId={eventId}
+            plan={plan}
+            findRooms
+            onResult={(result) => addProposals(result.rooms)}
+          />
+        )}
         {selected && (
           <div className="space-y-2.5 rounded-card border-[1.5px] border-magenta bg-white p-3.5">
             <header className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-sm font-bold">Selected room</h2>
-              <p className="text-[11px] text-muted">Outline · {selected.outline.length} points</p>
+              <p className="text-[11px] text-muted">
+                {isRect(selected.outline) ? "Rectangle" : `Outline · ${selected.outline.length} points`}
+                {` · ${Math.round((selected.outline.reduce((m, v) => Math.max(m, v[0]), 0) - selected.outline.reduce((m, v) => Math.min(m, v[0]), 1)) * W)} × ${Math.round((selected.outline.reduce((m, v) => Math.max(m, v[1]), 0) - selected.outline.reduce((m, v) => Math.min(m, v[1]), 1)) * H)} px`}
+              </p>
             </header>
+            {selected.aiConfidence !== undefined && (
+              <p className="rounded-control bg-violet-tint p-2 text-xs text-violet-700">
+                Outlined by the AI ({Math.round(selected.aiConfidence * 100)}% sure). Give it an
+                ID and a name, and drag its corners to fit the walls.
+              </p>
+            )}
             {selected.id === null && unplaced.length > 0 && (
               <Field label="Place an existing room">
                 <select
@@ -571,6 +675,11 @@ export function FloorPlanTagger({
                       {tag.code || "(no code)"}
                     </strong>
                     <span className="min-w-0 flex-1 truncate">{tag.name}</span>
+                    {tag.aiConfidence !== undefined && (
+                      <span className="rounded-chip bg-violet-tint px-1.5 text-[10px] font-bold text-violet-700">
+                        AI
+                      </span>
+                    )}
                     {problemWith(tag, tags) && (
                       <>
                         <AlertIcon className="size-4 shrink-0 text-red-600" />

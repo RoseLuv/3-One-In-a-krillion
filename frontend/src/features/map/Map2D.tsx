@@ -1,4 +1,4 @@
-import type { MapGeometry } from "../../api/types";
+import type { RoomLayout, MapGeometry } from "../../api/types";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "../../components/icons";
 import { MAP_COLORS, polygonPath } from "./geometry";
 import { usePanZoom } from "./usePanZoom";
@@ -13,6 +13,8 @@ export interface MapProps {
   selected: string | null;
   liveCodes: Set<string>;
   onSelect: (code: string) => void;
+  /** Room code → interior, drawn in the 3D view. */
+  layouts?: Map<string, RoomLayout>;
 }
 
 /** The plan image with room polygons on top. */

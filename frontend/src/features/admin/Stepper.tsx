@@ -8,6 +8,7 @@ export const STEPS = [
   ["floor-plans", "Floor plans"],
   ["tag", "Tag rooms"],
   ["build", "Build model"],
+  ["interiors", "Room interiors"],
   ["review", "Review links"],
   ["publish", "Publish"],
 ] as const;
@@ -33,6 +34,7 @@ export function Stepper({
     "floor-plans": (plans?.length ?? 0) > 0,
     tag: rooms?.some((r) => r.outline) ?? false,
     build: plans?.some((p) => p.status === "ready") ?? false,
+    interiors: rooms?.some((r) => r.layout?.items.length) ?? false,
     review: (sessions?.length ?? 0) > 0 && !sessions!.some(needsReview),
     publish: event.is_published,
   };

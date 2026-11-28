@@ -4,10 +4,15 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.deps import Db, OwnedEvent, OwnedRoom
-from app.models import Room
+from app.ai.jobs import create_job, run_job
+from app.ai.outputs import SuggestLayoutOutput
+from app.ai.validate import suggestion_to_layout
+from app.deps import CurrentManager, Db, OwnedEvent, OwnedRoom
+from app.models import FloorPlan, Room, Session
 from app.schemas.admin import AdminRoomOut, RoomIn, RoomPatch, admin_room
+from app.schemas.layout import LayoutSuggestIn, LayoutSuggestOut, RoomLayout
 from app.services import rooms as room_service
+from app.services.layout import RoomFrame, check_layout, room_frame, seat_count
 from app.services.linking import auto_link_sessions
 
 router = APIRouter(tags=["admin: rooms"])
@@ -84,3 +89,89 @@ async def delete_room(room: OwnedRoom, db: Db) -> Response:
         room_service.invalidate_plan(plan, await room_service.plan_has_tags(db, plan.id))
     await db.commit()
     return Response(status_code=204)
+
+
+# Interiors
+
+
+async def _room_frame(db: AsyncSession, room: Room, width_m: float) -> tuple[RoomFrame, FloorPlan]:
+    """The room's shape in metres: the built map polygon if there is one, else the outline."""
+    plan = await db.get(FloorPlan, room.floor_plan_id) if room.floor_plan_id else None
+    if plan is None or not room.outline:
+        raise HTTPException(409, "Tag this room on a floor plan before planning its interior")
+    built = next(
+        (r for r in (plan.geometry or {}).get("rooms", []) if r.get("code") == room.code), None
+    )
+    polygon = built["polygon"] if built else room.outline
+    return room_frame(polygon, plan.image_w, plan.image_h, width_m), plan
+
+
+@router.put("/rooms/{room_id}/layout", response_model=AdminRoomOut)
+async def put_layout(body: RoomLayout, room: OwnedRoom, db: Db) -> AdminRoomOut:
+    frame, _ = await _room_frame(db, room, body.width_m)
+    layout, problems = check_layout(body, frame)
+    if problems:
+        raise HTTPException(422, " ".join(problems))
+    room.layout = layout.model_dump(mode="json")
+    seats = seat_count(layout, frame)
+    if seats:
+        room.capacity = seats  # the seating plan is the best capacity we know
+    await db.commit()
+    return admin_room(room)
+
+
+@router.delete("/rooms/{room_id}/layout", response_model=AdminRoomOut)
+async def delete_layout(room: OwnedRoom, db: Db) -> AdminRoomOut:
+    room.layout = None
+    await db.commit()
+    return admin_room(room)
+
+
+@router.post("/rooms/{room_id}/layout/suggest", response_model=LayoutSuggestOut)
+async def suggest_layout(
+    body: LayoutSuggestIn, room: OwnedRoom, db: Db, manager: CurrentManager
+) -> LayoutSuggestOut:
+    """Ask the AI for an interior. Returns a draft; nothing is saved to the room."""
+    frame, plan = await _room_frame(db, room, body.width_m)
+    doors = [
+        [round(v, 2) for v in frame.to_metres(door["position"])]
+        for door in (plan.geometry or {}).get("doors", [])
+        if room.code in door.get("room_codes", [])
+    ]
+    titles = await db.scalars(
+        select(Session.title).where(Session.room_id == room.id).order_by(Session.starts_at)
+    )
+    inputs = {
+        "request": body.prompt,
+        "room": {"code": room.code, "name": room.name, "capacity": room.capacity},
+        "frame": {
+            "width_m": round(frame.width_m, 2),
+            "depth_m": round(frame.depth_m, 2),
+            "polygon_m": [[round(x, 2), round(y, 2)] for x, y in frame.polygon_m],
+        },
+        "doors_m": doors,
+        "sessions": list(titles)[:30],
+    }
+    job = await create_job(
+        db,
+        task="suggest_room_layout",
+        event_id=room.event_id,
+        manager_id=manager.id,
+        inputs=inputs,
+        attachments=[],
+    )
+    await db.commit()
+    await run_job(job.id)  # short text task, so the manager waits for it
+    await db.refresh(job)
+    if job.status != "succeeded":
+        raise HTTPException(502, f"The AI could not plan this room: {job.error_detail}")
+
+    output = SuggestLayoutOutput.model_validate(job.output)
+    layout = suggestion_to_layout(output, body.width_m)
+    return LayoutSuggestOut(
+        layout=layout,
+        seats=seat_count(layout, frame),
+        summary=output.summary,
+        warnings=output.warnings,
+        job_id=job.id,
+    )

@@ -22,15 +22,16 @@ from app.services.linking import should_apply_assignment
 from app.services.scheduling import touch
 
 from .envelope import AIRequest, AIResponse, Attachment, Task
-from .outputs import OUTPUT_MODELS, BuildVenueOutput, ExtractEventOutput
+from .outputs import OUTPUT_MODELS, BuildVenueOutput, ExtractEventOutput, SuggestLayoutOutput
 from .provider import AIProvider, get_provider
-from .validate import OutputRejected, validate_build, validate_extraction
+from .validate import OutputRejected, validate_build, validate_extraction, validate_layout
 
 logger = logging.getLogger(__name__)
 
 PROMPT_VERSIONS: dict[str, str] = {
     "extract_event_details": "extract_event_v1",
     "build_venue_model": "build_venue_v1",
+    "suggest_room_layout": "suggest_layout_v1",
 }
 _PROMPT_DIR = Path(__file__).parent / "prompts"
 
@@ -205,8 +206,12 @@ async def _execute(
             job = await db.get(AIJob, job_id)
             if job is None:
                 return
+            validated: ExtractEventOutput | BuildVenueOutput | SuggestLayoutOutput
             if isinstance(parsed, ExtractEventOutput):
-                validated: ExtractEventOutput | BuildVenueOutput = validate_extraction(parsed)
+                validated = validate_extraction(parsed)
+            elif isinstance(parsed, SuggestLayoutOutput):
+                # Only a suggestion: the manager reviews it in the editor before saving.
+                validated = validate_layout(parsed, request.inputs)
             else:
                 assert isinstance(parsed, BuildVenueOutput)
                 validated = validate_build(parsed, request.inputs)

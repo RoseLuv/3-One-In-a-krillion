@@ -22,6 +22,11 @@ export function stepText(step: Step, published: boolean): { title: string; intro
       title: "Build the venue model",
       intro: "Turn your tagged outlines into the 2D and 3D map.",
     },
+    interiors: {
+      title: "Room interiors",
+      intro:
+        "Place the stage, seating and tables inside each room, by hand or from an AI draft. Participants see them in the 3D map.",
+    },
     review: {
       title: "Review schedule links",
       intro: `Check each session's room, especially the ones marked unsure, then confirm.${draftNote}`,

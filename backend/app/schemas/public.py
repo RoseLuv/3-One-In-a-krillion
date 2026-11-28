@@ -29,6 +29,7 @@ class RoomOut(BaseModel):
     name: str
     location_text: str
     capacity: int | None
+    layout: dict[str, Any] | None = None  # interior, see app/schemas/layout.py
 
 
 class SessionOut(BaseModel):

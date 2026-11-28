@@ -39,6 +39,7 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
     imageHeight: plan.image_h,
     geometry: plan.geometry,
     roomNames: new Map(rooms.map((r) => [r.code, r.name])),
+    layouts: new Map(rooms.flatMap((r) => (r.layout ? [[r.code, r.layout] as const] : []))),
     selected,
     liveCodes,
     onSelect: select,

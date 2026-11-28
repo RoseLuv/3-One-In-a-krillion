@@ -3,6 +3,8 @@ import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
 import * as THREE from "three";
 import type { MapRoom } from "../../api/types";
+import { Interior3D, planPlacement } from "../interior/Interior3D";
+import { roomFrame } from "../interior/layout";
 import type { MapProps } from "./Map2D";
 import { Room3D, WallSegment } from "./Room3D";
 
@@ -34,6 +36,7 @@ export default function Map3D({
   liveCodes,
   onSelect,
   metersPerPx,
+  layouts,
 }: MapProps & { metersPerPx: number | null }) {
   const W = WORLD_WIDTH;
   const H = W * (imageHeight / imageWidth);
@@ -69,6 +72,15 @@ export default function Map3D({
               onSelect={onSelect}
             />
           ))}
+          {geometry.rooms.map((room) => {
+            const layout = layouts?.get(room.code);
+            if (!layout?.items.length) return null;
+            const frame = roomFrame(room.polygon, imageWidth, imageHeight, layout.width_m);
+            const { origin, k } = planPlacement(frame, imageWidth, W);
+            return (
+              <Interior3D key={`interior-${room.code}`} layout={layout} frame={frame} origin={origin} k={k} base={0.08} />
+            );
+          })}
           {geometry.walls.flatMap((wall, w) =>
             wall.points.slice(1).map((point, i) => (
               <WallSegment

@@ -4,6 +4,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from app.schemas.layout import ItemKind, SeatingStyle
+
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
@@ -114,7 +116,29 @@ class BuildVenueOutput(StrictModel):
         return data
 
 
+# suggest_room_layout
+
+
+class SuggestedItem(StrictModel):
+    kind: ItemKind
+    x: float
+    y: float
+    w: float
+    d: float
+    rot: float = 0
+    label: str | None = None
+    style: SeatingStyle | None = None
+    aisle_every: int | None = None
+
+
+class SuggestLayoutOutput(StrictModel):
+    summary: str
+    items: list[SuggestedItem]
+    warnings: list[str] = Field(default_factory=list)
+
+
 OUTPUT_MODELS: dict[str, type[StrictModel]] = {
     "extract_event_details": ExtractEventOutput,
     "build_venue_model": BuildVenueOutput,
+    "suggest_room_layout": SuggestLayoutOutput,
 }

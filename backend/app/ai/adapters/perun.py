@@ -28,6 +28,12 @@ MAX_PDF_PAGES = 4
 MAX_IMAGE_SIDE = 2560
 MAX_TOKENS = 16_000
 RETRIES = 3
+# Extra request options per task. Planning a room is open-ended: with thinking on, the
+# model can spend the whole token budget thinking and never answer (tested on Perun:
+# 16k reasoning tokens and no reply; with thinking off a valid plan in about 3 s).
+TASK_OPTIONS: dict[str, dict[str, Any]] = {
+    "suggest_room_layout": {"chat_template_kwargs": {"thinking": False}},
+}
 
 # Perun allows 4 parallel requests per key.
 _slots = asyncio.Semaphore(4)
@@ -63,13 +69,20 @@ class PerunAdapter:
             "type": "json_schema",
             "json_schema": {"name": req.task, "strict": True, "schema": req.output_schema},
         }
+        options = TASK_OPTIONS.get(req.task, {})
         try:
-            data = await self._post(model, messages, strict)
+            data = await self._post(model, messages, strict, options)
         except _SchemaRefused:
-            data = await self._post(model, messages, {"type": "json_object"})
+            data = await self._post(model, messages, {"type": "json_object"}, options)
 
         choice = data["choices"][0]
         text = choice["message"].get("content") or ""
+        if not text and choice.get("finish_reason") == "length" and not options:
+            # The model used the whole budget thinking. Ask once more, thinking less.
+            notes.append("Retried with reasoning_effort=low after running out of tokens.")
+            data = await self._post(model, messages, strict, {"reasoning_effort": "low"})
+            choice = data["choices"][0]
+            text = choice["message"].get("content") or ""
         usage = dict(data.get("usage") or {})
         if notes:
             usage["input_notes"] = notes
@@ -124,15 +137,20 @@ class PerunAdapter:
         return parts, notes, needs_vision
 
     async def _post(
-        self, model: str, messages: list[dict[str, Any]], response_format: dict[str, Any]
+        self,
+        model: str,
+        messages: list[dict[str, Any]],
+        response_format: dict[str, Any],
+        options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        body = {
+        body: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "max_tokens": MAX_TOKENS,
             "temperature": 0,
             "response_format": response_format,
         }
+        body.update(options or {})
         headers = {"Authorization": f"Bearer {self.api_key}"}
         async with _slots, httpx.AsyncClient(timeout=self.timeout) as client:
             for attempt in range(RETRIES):

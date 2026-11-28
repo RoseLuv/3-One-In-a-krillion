@@ -111,6 +111,8 @@ class Room(Base):
     # Manager-drawn polygon, normalized to 0..1 of the plan image.
     outline: Mapped[list[list[float]] | None] = mapped_column(JSONB(none_as_null=True))
     capacity: Mapped[int | None] = mapped_column(Integer)
+    # Interior (stage, seating, tables) in metres; see app/schemas/layout.py.
+    layout: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class Session(Base):

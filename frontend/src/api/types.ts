@@ -23,6 +23,51 @@ export interface Room {
   name: string;
   location_text: string;
   capacity: number | null;
+  layout: RoomLayout | null;
+}
+
+// Room interiors, in metres inside the room's frame (see backend app/schemas/layout.py)
+
+export type ItemKind =
+  | "stage"
+  | "screen"
+  | "lectern"
+  | "table_round"
+  | "table_rect"
+  | "bar"
+  | "booth"
+  | "sofa"
+  | "plant"
+  | "seating";
+
+export type SeatingStyle = "theater" | "classroom" | "banquet";
+
+export interface LayoutItem {
+  id: string;
+  kind: ItemKind;
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  rot: number;
+  label: string | null;
+  style: SeatingStyle | null;
+  aisle_every: number | null;
+  removed: number[];
+}
+
+export interface RoomLayout {
+  width_m: number;
+  items: LayoutItem[];
+  source: "manual" | "ai";
+}
+
+export interface LayoutSuggestion {
+  layout: RoomLayout;
+  seats: number;
+  summary: string;
+  warnings: string[];
+  job_id: number;
 }
 
 export interface Session {

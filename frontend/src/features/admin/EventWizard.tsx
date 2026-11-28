@@ -5,6 +5,7 @@ import { ErrorNote, Loading } from "../../components/ui";
 import { BuildStep } from "./BuildStep";
 import { EventForm, eventFields } from "./EventForm";
 import { FloorPlanStep } from "./FloorPlanStep";
+import { InteriorStep } from "./InteriorStep";
 import { PdfUpload } from "./PdfUpload";
 import { PublishStep } from "./PublishStep";
 import { ReviewSchedule } from "./ReviewSchedule";
@@ -78,6 +79,9 @@ export function EventWizard() {
           />
         )}
         {step === "build" && <BuildStep eventId={id} />}
+        {step === "interiors" && (
+          <InteriorStep eventId={id} dirty={dirty} onDirtyChange={setDirty} />
+        )}
         {step === "review" && (
           <ReviewSchedule
             event={event.data}

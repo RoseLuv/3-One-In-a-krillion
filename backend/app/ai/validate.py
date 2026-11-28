@@ -6,8 +6,12 @@ from typing import Any
 from app.services import geometry
 from app.services.scheduling import LocalTimeError, is_valid_timezone, parse_local
 
+from app.schemas.layout import LayoutItem, RoomLayout
+from app.services.layout import RoomFrame, check_layout
+
 from .outputs import (
     BuildVenueOutput,
+    SuggestLayoutOutput,
     BuiltRoom,
     ExtractEventOutput,
     ExtractedSession,
@@ -174,3 +178,43 @@ def validate_build(output: BuildVenueOutput, inputs: dict[str, Any]) -> BuildVen
         session_assignments=assignments,
         warnings=warnings,
     )
+
+
+def frame_from_inputs(inputs: dict[str, Any]) -> RoomFrame:
+    frame = inputs["frame"]
+    return RoomFrame(
+        width_m=frame["width_m"], depth_m=frame["depth_m"], polygon_m=frame["polygon_m"]
+    )
+
+
+def suggestion_to_layout(output: SuggestLayoutOutput, width_m: float) -> RoomLayout:
+    return RoomLayout(
+        width_m=width_m,
+        source="ai",
+        items=[
+            LayoutItem(id=f"ai-{i + 1}", **item.model_dump()) for i, item in enumerate(output.items)
+        ],
+    )
+
+
+def validate_layout(output: SuggestLayoutOutput, inputs: dict[str, Any]) -> SuggestLayoutOutput:
+    """Drop objects that do not fit the room. Nothing is moved or resized to make it fit."""
+    frame = frame_from_inputs(inputs)
+    warnings = list(output.warnings)
+    keep = []
+    for item in output.items:
+        try:
+            single = suggestion_to_layout(
+                SuggestLayoutOutput(summary="", items=[item]), frame.width_m
+            )
+        except ValueError:  # e.g. a zero or negative size
+            warnings.append(f"Dropped a {item.kind} with an invalid size.")
+            continue
+        _, problems = check_layout(single, frame)
+        if problems:
+            warnings.extend(f"Dropped: {p}" for p in problems)
+            continue
+        keep.append(item)
+    if not keep:
+        raise OutputRejected("The suggestion contained nothing that fits the room.")
+    return output.model_copy(update={"items": keep, "warnings": warnings})

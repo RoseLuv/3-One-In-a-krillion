@@ -43,13 +43,25 @@ export function useFavorites() {
   });
   const favorites = token ? (query.data ?? []) : [];
 
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["favorites"] }),
+      queryClient.invalidateQueries({ queryKey: ["upcoming"] }),
+    ]);
+
   const toggle = useMutation({
     mutationFn: ({ target, on }: { target: FavoriteTarget; on: boolean }) => save(target, on),
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["favorites"] }),
-        queryClient.invalidateQueries({ queryKey: ["upcoming"] }),
-      ]),
+    onSettled: refresh,
+  });
+
+  /** Save one session of a parallel slot and drop the ones saved instead of it. */
+  const choose = useMutation({
+    mutationFn: async ({ pick, drop }: { pick: number; drop: number[] }) => {
+      // Save first: if a removal then fails, the new pick is not lost.
+      await save({ session_id: pick }, true);
+      for (const id of drop) await save({ session_id: id }, false);
+    },
+    onSettled: refresh,
   });
 
   return {
@@ -57,5 +69,6 @@ export function useFavorites() {
     sessionIds: new Set(favorites.flatMap((f) => (f.session_id ? [f.session_id] : []))),
     roomIds: new Set(favorites.flatMap((f) => (f.room_id ? [f.room_id] : []))),
     toggle,
+    choose,
   };
 }

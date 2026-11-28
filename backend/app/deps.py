@@ -9,7 +9,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
-from app.models import AIJob, Event, FloorPlan, Manager, Participant, Room, Session, utcnow
+from app.models import (
+    AIJob,
+    Event,
+    FloorPlan,
+    Manager,
+    Material,
+    Participant,
+    Room,
+    Session,
+    Speaker,
+    utcnow,
+)
 from app.security import decode_token, hash_participant_token
 
 Db = Annotated[AsyncSession, Depends(get_db)]
@@ -72,7 +83,17 @@ async def get_owned_job(job_id: int, db: Db, manager: CurrentManager) -> AIJob:
     return await _owned_child(db, AIJob, job_id, manager, "Job")
 
 
+async def get_owned_material(material_id: int, db: Db, manager: CurrentManager) -> Material:
+    return await _owned_child(db, Material, material_id, manager, "Material")
+
+
+async def get_owned_speaker(speaker_id: int, db: Db, manager: CurrentManager) -> Speaker:
+    return await _owned_child(db, Speaker, speaker_id, manager, "Speaker")
+
+
 OwnedEvent = Annotated[Event, Depends(get_owned_event)]
+OwnedMaterial = Annotated[Material, Depends(get_owned_material)]
+OwnedSpeaker = Annotated[Speaker, Depends(get_owned_speaker)]
 OwnedRoom = Annotated[Room, Depends(get_owned_room)]
 OwnedSession = Annotated[Session, Depends(get_owned_session)]
 OwnedPlan = Annotated[FloorPlan, Depends(get_owned_plan)]

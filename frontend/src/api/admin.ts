@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, rawRequest, readResponse, request, type RequestOptions } from "./client";
-import type { AdminEvent, AdminFloorPlan, AdminRoom, AdminSession, AIJob } from "./types";
+import type {
+  AdminEvent,
+  AdminFloorPlan,
+  AdminRoom,
+  AdminSession,
+  AIJob,
+  Material,
+  Speaker,
+} from "./types";
 
 interface TokenOut {
   access_token: string;
@@ -106,6 +114,20 @@ export function useAdminSessions(id: number) {
   return useQuery({
     queryKey: [...adminKeys.event(id), "sessions"],
     queryFn: () => adminRequest<AdminSession[]>(`/events/${id}/sessions`),
+  });
+}
+
+export function useAdminMaterials(id: number) {
+  return useQuery({
+    queryKey: [...adminKeys.event(id), "materials"],
+    queryFn: () => adminRequest<Material[]>(`/events/${id}/materials`),
+  });
+}
+
+export function useAdminSpeakers(id: number) {
+  return useQuery({
+    queryKey: [...adminKeys.event(id), "speakers"],
+    queryFn: () => adminRequest<Speaker[]>(`/events/${id}/speakers`),
   });
 }
 

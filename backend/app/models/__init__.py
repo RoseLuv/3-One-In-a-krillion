@@ -145,6 +145,44 @@ class Session(Base):
     updated_at: Mapped[datetime] = _created_at()
 
 
+class Material(Base):
+    """A link to a presentation, photo album, recording or other file of an event."""
+
+    __tablename__ = "materials"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('presentation','photos','recording','document','link')", name="kind"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
+    # NULL for material that belongs to the whole event.
+    session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sessions.id", ondelete="SET NULL"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(200))
+    url: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Speaker(Base):
+    """An optional profile for a name listed in `Session.speakers`."""
+
+    __tablename__ = "speakers"
+    __table_args__ = (UniqueConstraint("event_id", "name_key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    name_key: Mapped[str] = mapped_column(String(600))  # see schemas/materials.py
+    headline: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    bio: Mapped[str] = mapped_column(Text, default="", server_default="")
+    photo_url: Mapped[str] = mapped_column(String(2000), default="", server_default="")
+    link_url: Mapped[str] = mapped_column(String(2000), default="", server_default="")
+
+
 class AIJob(Base):
     __tablename__ = "ai_jobs"
     __table_args__ = (

@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { request } from "./client";
-import type { EventDetail, EventSummary, FloorPlan, Room, Session } from "./types";
+import type {
+  EventDetail,
+  EventSummary,
+  FloorPlan,
+  Material,
+  Room,
+  Session,
+  Speaker,
+} from "./types";
 
 // Refetched regularly so schedule and room changes reach open pages.
 const REFRESH_MS = 60_000;
@@ -44,5 +52,21 @@ export function useFloorPlans(slug: string, enabled: boolean) {
     queryFn: () => request<FloorPlan[]>(`${eventPath(slug)}/floor-plans`),
     refetchInterval: REFRESH_MS,
     enabled,
+  });
+}
+
+export function useMaterials(slug: string) {
+  return useQuery({
+    queryKey: ["events", slug, "materials"],
+    queryFn: () => request<Material[]>(`${eventPath(slug)}/materials`),
+    refetchInterval: REFRESH_MS,
+  });
+}
+
+export function useSpeakers(slug: string) {
+  return useQuery({
+    queryKey: ["events", slug, "speakers"],
+    queryFn: () => request<Speaker[]>(`${eventPath(slug)}/speakers`),
+    refetchInterval: REFRESH_MS,
   });
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Room, Session } from "../../api/types";
 import { AppHeader } from "../../components/AppHeader";
@@ -13,6 +13,7 @@ import {
   isPast,
   zoneAbbreviation,
 } from "../../lib/time";
+import { markDone } from "../../lib/readiness";
 import { useNow } from "../../lib/useNow";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { roomPath, useEventData } from "../schedule/eventData";
@@ -103,6 +104,9 @@ export function RoomList() {
   const { event, rooms, sessions } = useEventData();
   const now = useNow();
   const [search, setSearch] = useState("");
+  useEffect(() => {
+    if (!event.has_map) markDone(event.slug, "route");
+  }, [event.slug, event.has_map]);
 
   const needle = search.trim().toLocaleLowerCase();
   const visible = rooms.filter((room) =>

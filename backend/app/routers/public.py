@@ -7,7 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import Db
-from app.models import Event, FloorPlan, Room, Session
+from app.models import Event, FloorPlan, Material, Room, Session, Speaker
+from app.schemas.materials import MaterialOut, SpeakerOut, material_out, speaker_out
 from app.schemas.public import (
     EventDetail,
     EventSummary,
@@ -113,6 +114,24 @@ async def list_sessions(
         query = query.where(Session.track == track)
     rows = await db.execute(query)
     return [session_out(s, r) for s, r in rows.all()]
+
+
+@router.get("/events/{slug}/materials", response_model=list[MaterialOut])
+async def list_materials(slug: str, db: Db) -> list[MaterialOut]:
+    event = await published_event(db, slug)
+    materials = await db.scalars(
+        select(Material).where(Material.event_id == event.id).order_by(Material.id)
+    )
+    return [material_out(m) for m in materials]
+
+
+@router.get("/events/{slug}/speakers", response_model=list[SpeakerOut])
+async def list_speakers(slug: str, db: Db) -> list[SpeakerOut]:
+    event = await published_event(db, slug)
+    speakers = await db.scalars(
+        select(Speaker).where(Speaker.event_id == event.id).order_by(Speaker.name)
+    )
+    return [speaker_out(s) for s in speakers]
 
 
 @router.get("/events/{slug}/floor-plans", response_model=list[FloorPlanOut])

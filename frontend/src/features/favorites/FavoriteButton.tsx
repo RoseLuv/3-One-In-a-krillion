@@ -1,4 +1,5 @@
 import { AlertIcon, HeartIcon } from "../../components/icons";
+import { useI18n } from "../../lib/i18n";
 import { askForNotificationsOnce } from "../notify/permission";
 import { useFavorites, type FavoriteTarget } from "./useFavorites";
 
@@ -7,22 +8,25 @@ interface Props {
   /** What is being favorited, for the accessible name. */
   name: string;
   /**
-   * "icon" is the bare 44px heart and "tile" the same on a filled circle.
-   * "room-on-plum" is the labelled follow button in the room page header.
+   * "icon" is the bare 44px heart, "soft" the same on a tinted circle and "tile"
+   * a filled circle. "room-on-plum" is the labelled follow button in the room page
+   * header.
    */
-  variant?: "icon" | "tile" | "room-on-plum";
+  variant?: "icon" | "soft" | "tile" | "room-on-plum";
 }
 
 export function FavoriteButton({ target, name, variant = "icon" }: Props) {
   const { sessionIds, roomIds, toggle } = useFavorites();
+  const { t } = useI18n();
   const active =
     "session_id" in target ? sessionIds.has(target.session_id) : roomIds.has(target.room_id);
-  const label = active ? "Following this room · all sessions" : "Follow this room";
+  const label = active ? t("fav.followingRoom") : t("fav.followRoom");
 
   const styles = {
     icon: `size-11 rounded-full ${
       active ? "text-magenta" : "text-muted hover:bg-magenta-tint"
     }`,
+    soft: `size-11 rounded-full bg-magenta-tint ${active ? "text-magenta" : "text-muted"}`,
     tile: `size-11 rounded-full border ${
       active
         ? "border-magenta bg-magenta text-white"
@@ -40,7 +44,7 @@ export function FavoriteButton({ target, name, variant = "icon" }: Props) {
       // A labelled button is named by its visible text.
       aria-label={
         variant !== "room-on-plum"
-          ? `${active ? "Remove from" : "Add to"} favorites: ${name}`
+          ? t(active ? "fav.remove" : "fav.add", { name })
           : undefined
       }
       title={toggle.error?.message}

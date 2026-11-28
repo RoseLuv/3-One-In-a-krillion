@@ -2,7 +2,10 @@ import { useState } from "react";
 import type { EventDetail, Session } from "../../api/types";
 import { AppHeader } from "../../components/AppHeader";
 import { ShareIcon } from "../../components/icons";
+import { QrCodeButton } from "../../components/QrCode";
 import { EmptyState } from "../../components/ui";
+import { useI18n } from "../../lib/i18n";
+import { eventUrl, usePageMeta } from "../../lib/pageMeta";
 import {
   dayKey,
   dayParts,
@@ -15,16 +18,19 @@ import {
 } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { useEventData } from "./eventData";
+import { ParallelSlot } from "./ParallelSlot";
 import { SessionCard } from "./SessionCard";
+import { groupByStart } from "./slots";
 import { TimelineGrid } from "./TimelineGrid";
 
 const NOW_ID = "schedule-now";
 
 function ShareButton({ event }: { event: EventDetail }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const share = async () => {
     // The event's own address only: the current one may carry a favorites token.
-    const url = `${window.location.origin}/e/${event.slug}`;
+    const url = eventUrl(event.slug);
     try {
       if (navigator.share) await navigator.share({ title: event.name, url });
       else {
@@ -39,13 +45,13 @@ function ShareButton({ event }: { event: EventDetail }) {
     <div className="flex shrink-0 flex-col items-end gap-1">
       <button
         onClick={() => void share()}
-        aria-label="Share event"
-        className="flex size-11 items-center justify-center rounded-full border border-plum-line hover:bg-plum-800"
+        aria-label={t("common.share")}
+        className="flex size-11 items-center justify-center rounded-full border border-line bg-white hover:border-magenta"
       >
         <ShareIcon />
       </button>
-      <span role="status" className="text-xs text-on-dark-muted">
-        {copied ? "Link copied" : ""}
+      <span role="status" className="text-xs text-muted">
+        {copied ? t("common.copied") : ""}
       </span>
     </div>
   );
@@ -53,30 +59,58 @@ function ShareButton({ event }: { event: EventDetail }) {
 
 function NowMarker({ now }: { now: Date }) {
   const { event } = useEventData();
+  const { t } = useI18n();
   return (
     <div id={NOW_ID} className="flex scroll-mt-24 items-center gap-2">
       <span className="text-[11px] font-bold text-magenta">
-        NOW · {formatTime(now, event.timezone)}
+        {t("schedule.nowMarker", { time: formatTime(now, event.timezone) })}
       </span>
       <span className="h-0.5 flex-1 bg-magenta" />
     </div>
   );
 }
 
-function DayList({ day, sessions, now }: { day: string; sessions: Session[]; now: Date }) {
+function DayList({
+  day,
+  sessions,
+  now,
+  complete,
+}: {
+  day: string;
+  sessions: Session[];
+  now: Date;
+  /** False while filters hide sessions, when the end of the day is not known. */
+  complete: boolean;
+}) {
   const { event } = useEventData();
+  const { t } = useI18n();
   const isToday = dayKey(now, event.timezone) === day;
-  // The marker sits before the first session that has not started yet.
-  const next = isToday ? sessions.findIndex((s) => new Date(s.starts_at) > now) : -1;
+  const slots = groupByStart(sessions);
+  // The marker sits before the first slot that has not started yet.
+  const next = isToday ? slots.findIndex(([s]) => new Date(s.starts_at) > now) : -1;
+  // The day's end is only stated when every session says when it ends.
+  const end =
+    complete && sessions.every((s) => s.ends_at)
+      ? Math.max(...sessions.map((s) => Date.parse(s.ends_at!)))
+      : null;
   return (
     <div className="space-y-2.5">
-      {sessions.map((session, index) => (
-        <div key={session.id} className="space-y-2.5">
+      {slots.map((slot, index) => (
+        <div key={slot[0].id} className="space-y-2.5">
           {index === next && <NowMarker now={now} />}
-          <SessionCard session={session} now={now} />
+          {slot.length > 1 ? (
+            <ParallelSlot slot={slot} now={now} />
+          ) : (
+            <SessionCard session={slot[0]} now={now} />
+          )}
         </div>
       ))}
       {isToday && next === -1 && <NowMarker now={now} />}
+      {end !== null && (
+        <p className="mx-auto w-fit rounded-chip border border-line bg-white px-3 py-1 text-xs text-muted">
+          {t("schedule.endOfDay", { time: formatTime(new Date(end), event.timezone) })}
+        </p>
+      )}
     </div>
   );
 }
@@ -90,8 +124,9 @@ function DayPills({
   selected: string;
   onSelect: (day: string) => void;
 }) {
+  const { t } = useI18n();
   return (
-    <div role="tablist" aria-label="Day" className="flex gap-2 overflow-x-auto p-0.5">
+    <div role="tablist" aria-label={t("schedule.day")} className="flex gap-2 overflow-x-auto p-0.5">
       {days.map((day) => {
         const active = day === selected;
         const { weekday, date } = dayParts(day);
@@ -118,11 +153,23 @@ function DayPills({
 export function EventSchedule() {
   const { event, rooms, sessions } = useEventData();
   const now = useNow();
+  const { t } = useI18n();
   const [room, setRoom] = useState("");
   const [track, setTrack] = useState("");
   const [liveOnly, setLiveOnly] = useState(false);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "timeline">("list");
+  const zone = zoneAbbreviation(now, event.timezone);
+
+  usePageMeta({
+    title: `${t("nav.schedule")} · ${event.name}`,
+    description:
+      event.description ||
+      [event.name, formatShortRange(event.starts_on, event.ends_on), event.venue_name]
+        .filter(Boolean)
+        .join(" · "),
+    url: eventUrl(event.slug),
+  });
 
   const filtered = sessions.filter(
     (s) => (!room || s.room_code === room) && (!track || s.track === track),
@@ -140,20 +187,20 @@ export function EventSchedule() {
   const toggleChip = (active: boolean) =>
     `filter-chip ${active ? "border-violet bg-violet-tint text-violet-700" : ""}`;
 
-  const zone = zoneAbbreviation(items[0]?.starts_at ?? now, event.timezone);
-  const eyebrow = [formatShortRange(event.starts_on, event.ends_on), event.venue_address]
-    .filter(Boolean)
-    .join(" · ");
+  const eyebrow = [day ? formatDay(day) : "", event.name].filter(Boolean).join(" · ");
 
   return (
     <>
       <AppHeader
         eyebrow={eyebrow}
-        title={event.name}
-        meta={[event.venue_name, `times shown in ${zone} (event time)`]
-          .filter(Boolean)
-          .join(" · ")}
-        action={<ShareButton event={event} />}
+        title={t("schedule.title")}
+        meta={[event.venue_name, t("schedule.timesIn", { zone })].filter(Boolean).join(" · ")}
+        action={
+          <div className="flex shrink-0 items-center gap-1">
+            <QrCodeButton url={eventUrl(event.slug)} name={event.name} variant="light" />
+            <ShareButton event={event} />
+          </div>
+        }
         width={view === "timeline" ? "max-w-7xl" : "max-w-3xl"}
       />
       <div
@@ -161,7 +208,7 @@ export function EventSchedule() {
           view === "timeline" ? "max-w-7xl" : "max-w-3xl"
         }`}
       >
-        {keys.length > 0 && (
+        {keys.length > 1 && (
           <DayPills
             days={keys}
             selected={liveOnly ? "" : day}
@@ -174,12 +221,12 @@ export function EventSchedule() {
 
         <div className="flex flex-wrap items-center gap-2">
           <select
-            aria-label="Filter by room"
+            aria-label={t("schedule.filterRoom")}
             className="filter-chip max-w-48"
             value={room}
             onChange={(e) => setRoom(e.target.value)}
           >
-            <option value="">All rooms</option>
+            <option value="">{t("schedule.allRooms")}</option>
             {rooms.map((r) => (
               <option key={r.id} value={r.code}>
                 {r.name} ({r.code})
@@ -188,14 +235,14 @@ export function EventSchedule() {
           </select>
           {event.tracks.length > 0 && (
             <select
-              aria-label="Filter by track"
+              aria-label={t("schedule.filterTrack")}
               className="filter-chip max-w-48"
               value={track}
               onChange={(e) => setTrack(e.target.value)}
             >
-              <option value="">All tracks</option>
-              {event.tracks.map((t) => (
-                <option key={t}>{t}</option>
+              <option value="">{t("schedule.allTracks")}</option>
+              {event.tracks.map((option) => (
+                <option key={option}>{option}</option>
               ))}
             </select>
           )}
@@ -207,7 +254,7 @@ export function EventSchedule() {
             }`}
           >
             <span className="size-2 rounded-full bg-magenta" />
-            Happening now
+            {t("schedule.happeningNow")}
           </button>
           <div className="ml-auto hidden gap-2 lg:flex">
             {(["list", "timeline"] as const).map((option) => (
@@ -217,7 +264,7 @@ export function EventSchedule() {
                 className={toggleChip(view === option)}
                 onClick={() => setView(option)}
               >
-                {option === "list" ? "List" : "Rooms timeline"}
+                {option === "list" ? t("schedule.list") : t("schedule.timeline")}
               </button>
             ))}
           </div>
@@ -225,7 +272,7 @@ export function EventSchedule() {
 
         {liveOnly ? (
           live.length === 0 ? (
-            <EmptyState>Nothing is happening right now.</EmptyState>
+            <EmptyState>{t("schedule.nothingNow")}</EmptyState>
           ) : (
             <div className="mx-auto max-w-3xl space-y-2.5">
               {live.map((session) => (
@@ -235,7 +282,7 @@ export function EventSchedule() {
           )
         ) : days.length === 0 ? (
           <EmptyState>
-            {sessions.length === 0 ? "The schedule is not published yet." : "No sessions match."}
+            {sessions.length === 0 ? t("schedule.notPublished") : t("schedule.noMatch")}
           </EmptyState>
         ) : (
           <section>
@@ -246,7 +293,7 @@ export function EventSchedule() {
               </div>
             )}
             <div className={`mx-auto max-w-3xl ${view === "timeline" ? "lg:hidden" : ""}`}>
-              <DayList day={day} sessions={items} now={now} />
+              <DayList day={day} sessions={items} now={now} complete={!room && !track} />
             </div>
           </section>
         )}

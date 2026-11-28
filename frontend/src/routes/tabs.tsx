@@ -5,12 +5,6 @@ import { MapView } from "../features/map/MapView";
 import { RoomDetail } from "../features/rooms/RoomDetail";
 import { useEventData } from "../features/schedule/eventData";
 
-/** Without a ready plan, the room list is the primary view. */
-export function EventIndex() {
-  const { event } = useEventData();
-  return <Navigate to={event.has_map ? "map" : "rooms"} replace />;
-}
-
 export function MapTab() {
   const { event } = useEventData();
   const plans = useFloorPlans(event.slug, event.has_map);

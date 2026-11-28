@@ -13,6 +13,8 @@ export interface MapProps {
   /** Room code → display name. */
   roomNames: Map<string, string>;
   selected: string | null;
+  /** Where the participant is coming from, marked in the 2D view. */
+  start?: { code: string; label: string } | null;
   liveCodes: Set<string>;
   onSelect: (code: string) => void;
   /** Room code → interior, drawn in the 3D view. */
@@ -27,6 +29,7 @@ export function Map2D({
   geometry,
   roomNames,
   selected,
+  start,
   liveCodes,
   onSelect,
 }: MapProps) {
@@ -49,17 +52,24 @@ export function Map2D({
         {geometry.rooms.map((room) => {
           const isSelected = room.code === selected;
           const isLive = liveCodes.has(room.code);
-          const color = isSelected ? MAP_COLORS.selected : isLive ? MAP_COLORS.live : MAP_COLORS.idle;
+          const isStart = !isSelected && room.code === start?.code;
+          const color = isSelected
+            ? MAP_COLORS.selected
+            : isStart
+              ? MAP_COLORS.idle
+              : isLive
+                ? MAP_COLORS.live
+                : MAP_COLORS.idle;
           const name = roomNames.get(room.code) ?? room.code;
           return (
             <path
               key={room.code}
               d={polygonPath(room.polygon, imageWidth, imageHeight)}
               fill={color}
-              fillOpacity={isSelected ? 0.5 : isLive ? 0.4 : 0.1}
+              fillOpacity={isSelected ? 0.5 : isStart ? 0.35 : isLive ? 0.4 : 0.1}
               // The pale live fill needs a darker edge to stand out.
-              stroke={isLive && !isSelected ? MAP_COLORS.selected : color}
-              strokeWidth={isSelected ? 3 : 1.5}
+              stroke={isLive && !isSelected && !isStart ? MAP_COLORS.selected : color}
+              strokeWidth={isSelected || isStart ? 3 : 1.5}
               vectorEffect="non-scaling-stroke"
               className="cursor-pointer outline-none hover:fill-opacity-60 focus-visible:stroke-plum-900"
               role="button"
@@ -90,6 +100,11 @@ export function Map2D({
             paintOrder="stroke"
           >
             {roomNames.get(room.code) ?? room.code}
+            {room.code === start?.code && (
+              <tspan x={room.label_anchor[0] * imageWidth} dy="1.3em" className="fill-violet-700">
+                ● {start.label}
+              </tspan>
+            )}
           </text>
         ))}
       </svg>

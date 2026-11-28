@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { participantRequest, tokenStore } from "../../api/participant";
+import { ensureParticipant, participantRequest, tokenStore } from "../../api/participant";
 import { AppHeader } from "../../components/AppHeader";
 import { CalendarIcon, ChevronRightIcon, LinkIcon, PinIcon } from "../../components/icons";
 import { EmptyState, ErrorNote } from "../../components/ui";
+import { useI18n } from "../../lib/i18n";
+import { markDone } from "../../lib/readiness";
 import { formatShortDay, groupByDay, zoneAbbreviation } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { notificationsSupported } from "../notify/permission";
@@ -19,6 +21,7 @@ import { useMe, useParticipantToken, useSetNotifyMinutes } from "./useParticipan
 function ImportBanner() {
   const [params, setParams] = useSearchParams();
   const current = useParticipantToken();
+  const { t } = useI18n();
   const [error, setError] = useState<unknown>(null);
   const shared = params.get("t");
 
@@ -46,16 +49,15 @@ function ImportBanner() {
   return (
     <div className="card space-y-2 border-violet-line bg-violet-tint">
       <p className="text-sm">
-        This link carries saved favorites. Use them on this device?
-        {current && " They replace the favorites currently saved here."} Only accept a link you
-        created yourself.
+        {t("fav.importBody")}
+        {current && t("fav.importReplace")} {t("fav.importWarning")}
       </p>
       <div className="flex gap-2">
         <button className="btn-primary" onClick={() => void accept()}>
-          Use these favorites
+          {t("fav.importAccept")}
         </button>
         <button className="btn-outline" onClick={clearParam}>
-          Ignore
+          {t("fav.importIgnore")}
         </button>
       </div>
       <ErrorNote error={error} />
@@ -63,7 +65,16 @@ function ImportBanner() {
   );
 }
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+function CopyButton({
+  text,
+  label,
+  onCopied,
+}: {
+  text: string;
+  label: string;
+  onCopied?: () => void;
+}) {
+  const { t } = useI18n();
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
   return (
     <div className="space-y-1">
@@ -72,13 +83,16 @@ function CopyButton({ text, label }: { text: string; label: string }) {
         onClick={() => {
           // The clipboard API exists only on HTTPS and localhost.
           void (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(
-            () => setStatus("copied"),
+            () => {
+              setStatus("copied");
+              onCopied?.();
+            },
             () => setStatus("manual"),
           );
         }}
       >
         <LinkIcon className="size-4" />
-        {status === "copied" ? "Copied" : label}
+        {status === "copied" ? t("common.copied") : label}
       </button>
       {status === "manual" && (
         <input
@@ -94,6 +108,9 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 function CalendarCard({ token }: { token: string }) {
+  const { event } = useEventData();
+  const { t } = useI18n();
+  const added = () => markDone(event.slug, "calendar");
   const me = useMe();
   const setMinutes = useSetNotifyMinutes();
   const [permission, setPermission] = useState(
@@ -106,18 +123,19 @@ function CalendarCard({ token }: { token: string }) {
 
   return (
     <section className="space-y-2.5 rounded-panel border border-violet-line bg-violet-tint p-4">
-      <h2 className="text-[15px] font-bold">Your calendar</h2>
-      <p className="text-[13px] text-muted-2">
-        Subscribe once. Your calendar picks up room and time changes on its own; how often depends
-        on your calendar app.
-      </p>
-      <a className="btn-primary w-full" href={`webcal://${window.location.host}${feedPath}`}>
+      <h2 className="text-[15px] font-bold">{t("fav.calendarTitle")}</h2>
+      <p className="text-[13px] text-muted-2">{t("fav.calendarBody")}</p>
+      <a
+        className="btn-primary w-full"
+        href={`webcal://${window.location.host}${feedPath}`}
+        onClick={added}
+      >
         <CalendarIcon className="size-4" />
-        Subscribe to my calendar feed
+        {t("fav.subscribe")}
       </a>
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-40 flex-1 text-xs font-semibold">
-          <span className="mb-1 block">Remind me</span>
+          <span className="mb-1 block">{t("fav.remindMe")}</span>
           <select
             className="input"
             value={me.data?.notify_minutes_before ?? 10}
@@ -126,44 +144,63 @@ function CalendarCard({ token }: { token: string }) {
           >
             {choices.map((minutes) => (
               <option key={minutes} value={minutes}>
-                {minutes === 0 ? "at the start" : `${minutes} min before`}
+                {minutes === 0
+                  ? t("fav.atStart")
+                  : t("fav.minutesBefore", { count: minutes })}
               </option>
             ))}
           </select>
         </label>
-        <CopyButton text={window.location.origin + feedPath} label="Copy link" />
+        <CopyButton
+          text={window.location.origin + feedPath}
+          label={t("common.copyLink")}
+          onCopied={added}
+        />
       </div>
-      <p className="text-xs text-muted-2">
-        On-site reminders work only while this site is open. The calendar covers the rest.
-      </p>
+      <p className="text-xs text-muted-2">{t("fav.remindersNote")}</p>
       {permission === "default" && (
         <button
           className="btn-secondary w-full border-violet-line bg-white"
           onClick={() => void Notification.requestPermission().then(setPermission)}
         >
-          Allow browser notifications
+          {t("fav.allowNotifications")}
         </button>
       )}
       {permission === "denied" && (
-        <p className="text-xs text-muted-2">
-          Browser notifications are blocked. Reminders still appear on this page.
-        </p>
+        <p className="text-xs text-muted-2">{t("fav.notificationsBlocked")}</p>
       )}
       <ErrorNote error={setMinutes.error} />
     </section>
   );
 }
 
+/** The calendar feed needs an anonymous participant, which saving normally creates. */
+function CalendarSetup() {
+  const { t } = useI18n();
+  const [error, setError] = useState<unknown>(null);
+  return (
+    <div className="space-y-2">
+      <button
+        className="btn-secondary w-full"
+        onClick={() => void ensureParticipant().then(() => setError(null), setError)}
+      >
+        <CalendarIcon className="size-4" />
+        {t("fav.setUpCalendar")}
+      </button>
+      <ErrorNote error={error} />
+    </div>
+  );
+}
+
 function OtherDevice({ token, slug }: { token: string; slug: string }) {
+  const { t } = useI18n();
   return (
     <section className="card space-y-2">
-      <h2 className="text-[15px] font-semibold">Another device</h2>
-      <p className="text-xs text-muted">
-        Anyone with this link or your calendar address can see and change your favorites.
-      </p>
+      <h2 className="text-[15px] font-semibold">{t("fav.anotherDevice")}</h2>
+      <p className="text-xs text-muted">{t("fav.anotherDeviceBody")}</p>
       <CopyButton
         text={`${window.location.origin}/e/${slug}/favorites?t=${token}`}
-        label="Copy my favorites link"
+        label={t("fav.copyFavorites")}
       />
     </section>
   );
@@ -174,6 +211,7 @@ export function MyFavorites() {
   const { sessionIds, roomIds } = useFavorites();
   const token = useParticipantToken();
   const now = useNow();
+  const { t, tn } = useI18n();
 
   const favoriteRooms = rooms.filter((r) => roomIds.has(r.id));
   // A favorite room means every session in it, including ones added later.
@@ -185,16 +223,16 @@ export function MyFavorites() {
     <>
       <AppHeader
         eyebrow={event.name}
-        title="My favorites"
-        meta={`times shown in ${zoneAbbreviation(now, event.timezone)} (event time)`}
+        title={t("fav.title")}
+        meta={t("schedule.timesIn", { zone: zoneAbbreviation(now, event.timezone) })}
       />
       <div className="mx-auto max-w-3xl space-y-4 px-5 pt-3">
         <ImportBanner />
-        {token && <CalendarCard token={token} />}
+        {token ? <CalendarCard token={token} /> : <CalendarSetup />}
 
         {favoriteRooms.length > 0 && (
           <section>
-            <h2 className="eyebrow mb-2 text-muted">Rooms you follow</h2>
+            <h2 className="eyebrow mb-2 text-muted">{t("fav.roomsFollowed")}</h2>
             <ul className="space-y-2">
               {favoriteRooms.map((room) => {
                 const count = sessions.filter((s) => s.room_id === room.id).length;
@@ -210,7 +248,7 @@ export function MyFavorites() {
                       <span className="min-w-0 flex-1">
                         <span className="block text-[15px] font-semibold">{room.name}</span>
                         <span className="block text-[12.5px] text-muted">
-                          {room.code} · {count} {count === 1 ? "session" : "sessions"} included
+                          {room.code} · {tn("fav.included", count)}
                         </span>
                       </span>
                       <ChevronRightIcon className="size-5 shrink-0 text-muted" />
@@ -223,11 +261,13 @@ export function MyFavorites() {
         )}
 
         {mine.length === 0 ? (
-          <EmptyState>Tap the heart on a session or room to collect it here.</EmptyState>
+          <EmptyState>{t("fav.empty")}</EmptyState>
         ) : (
           groupByDay(mine, event.timezone).map(([day, items]) => (
             <section key={day}>
-              <h2 className="eyebrow mb-2 text-muted">Sessions · {formatShortDay(day)}</h2>
+              <h2 className="eyebrow mb-2 text-muted">
+                {t("fav.sessionsOn", { day: formatShortDay(day) })}
+              </h2>
               <div className="space-y-2.5">
                 {items.map((session) => (
                   <SessionCard key={session.id} session={session} now={now} variant="favorite" />

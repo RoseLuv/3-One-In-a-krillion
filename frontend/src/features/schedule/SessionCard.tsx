@@ -1,38 +1,27 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Room, Session } from "../../api/types";
-import { CalendarIcon } from "../../components/icons";
+import { CalendarIcon, FileIcon, PinIcon } from "../../components/icons";
 import { Badge } from "../../components/ui";
+import { useI18n } from "../../lib/i18n";
 import { dayKey, formatShortDay, formatTime, isLive, isPast } from "../../lib/time";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { useFavorites } from "../favorites/useFavorites";
 import { googleCalendarUrl, sessionIcsUrl } from "./calendarLinks";
-import { roomPath, useEventData } from "./eventData";
+import { roomPath, sessionPath, useEventData } from "./eventData";
 
 /** How close a start must be before the card counts down to it. */
 const SOON_MIN = 60;
 
-export function RoomChip({ room }: { room: Room }) {
-  const { event } = useEventData();
-  return (
-    // The ::after enlarges the tap target without making the chip taller.
-    <Link
-      to={roomPath(event.slug, room.code)}
-      className="chip chip-room relative after:absolute after:inset-x-0 after:-inset-y-2.5"
-    >
-      {room.code} · {room.name}
-    </Link>
-  );
-}
-
 export function CalendarLinks({ session, room }: { session: Session; room: Room | undefined }) {
   const { event } = useEventData();
+  const { t } = useI18n();
   const link = "py-1 font-semibold text-violet-700 hover:underline";
   return (
     <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
-      <span>Add to calendar:</span>
+      <span>{t("schedule.addToCalendar")}</span>
       <a href={sessionIcsUrl(session.id)} download className={link}>
-        Download .ics
+        {t("schedule.downloadIcs")}
       </a>
       <a
         href={googleCalendarUrl(session, event, room)}
@@ -40,7 +29,7 @@ export function CalendarLinks({ session, room }: { session: Session; room: Room 
         rel="noreferrer"
         className={link}
       >
-        Google Calendar
+        {t("schedule.googleCalendar")}
       </a>
     </p>
   );
@@ -78,8 +67,9 @@ export function SessionCard({
   now: Date;
   variant?: "schedule" | "favorite";
 }) {
-  const { event, rooms } = useEventData();
+  const { event, rooms, materials } = useEventData();
   const { sessionIds } = useFavorites();
+  const { t, tn } = useI18n();
   const room = rooms.find((r) => r.id === session.room_id);
   const live = isLive(session, now);
   const minutesAway = Math.ceil((Date.parse(session.starts_at) - now.getTime()) / 60_000);
@@ -88,79 +78,92 @@ export function SessionCard({
   const endsLaterDay = endDay !== null && endDay !== dayKey(session.starts_at, event.timezone);
   const roomText = room
     ? `${room.code} · ${room.name}`
-    : session.room_label_raw || "Room to be announced";
+    : session.room_label_raw || t("schedule.roomTba");
+  const files = materials.filter((m) => m.session_id === session.id).length;
+  const details = sessionPath(event.slug, session.id);
 
   return (
     <article
-      className={`card flex items-start gap-3 ${live ? "border-[1.5px] border-magenta" : ""} ${
+      className={`card flex items-center gap-3 ${live ? "border-[1.5px] border-magenta" : ""} ${
         isPast(session, now) ? "opacity-60" : ""
       }`}
     >
-      <p className="w-[46px] shrink-0 text-[15px] leading-tight">
-        <time dateTime={session.starts_at} className="block font-bold">
-          {formatTime(session.starts_at, event.timezone)}
-        </time>
-        {session.ends_at ? (
-          <time dateTime={session.ends_at} className="block text-[13px] text-muted">
-            {formatTime(session.ends_at, event.timezone)}
-            {endsLaterDay && (
-              <span className="block text-[11px]">{formatShortDay(endDay)}</span>
-            )}
+      <div className="min-w-0 flex-1 space-y-1">
+        {live && <Badge tone="live">{t("common.liveNow")}</Badge>}
+        {soon && <Badge tone="amber">{t("schedule.inMinutes", { count: minutesAway })}</Badge>}
+        <p className="text-[13px] font-bold">
+          <time dateTime={session.starts_at}>
+            {formatTime(session.starts_at, event.timezone)}
           </time>
-        ) : (
-          <span className="block text-[11px] text-muted">end TBA</span>
-        )}
-      </p>
-
-      <div className="min-w-0 flex-1 space-y-1.5">
-        {live && <Badge tone="live">Live now</Badge>}
-        {soon && <Badge tone="amber">In {minutesAway} min</Badge>}
-        <ExpandableTitle title={session.title}>
-          {session.description && (
-            <p className="text-[13px] leading-normal whitespace-pre-line">
-              {session.description}
-            </p>
+          {session.ends_at ? (
+            <>
+              {" – "}
+              <time dateTime={session.ends_at}>
+                {formatTime(session.ends_at, event.timezone)}
+              </time>
+              {endsLaterDay && ` (${formatShortDay(endDay)})`}
+            </>
+          ) : (
+            <span className="font-normal text-muted"> · {t("schedule.endTba")}</span>
           )}
-          <CalendarLinks session={session} room={room} />
-          {variant === "favorite" &&
-            (sessionIds.has(session.id) ? (
-              <p className="flex items-center gap-1 text-xs text-muted">
-                <FavoriteButton target={{ session_id: session.id }} name={session.title} />
-                Saved session
-              </p>
-            ) : (
-              <p className="text-xs text-muted">Included because you follow this room.</p>
-            ))}
-        </ExpandableTitle>
+        </p>
+        <h3 className="text-base leading-[1.3] font-bold">
+          <Link to={details} className="block hover:underline">
+            {session.title}
+          </Link>
+        </h3>
         {session.speakers.length > 0 && (
           <p className="text-[12.5px] text-muted">{session.speakers.join(", ")}</p>
         )}
-        {variant === "favorite" ? (
-          <p className="text-[12.5px] text-muted">{roomText}</p>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            {room ? (
-              <RoomChip room={room} />
-            ) : (
-              <span className="chip border border-line text-muted">{roomText}</span>
-            )}
-            {session.track && <span className="chip chip-track">{session.track}</span>}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {room ? (
+            // The ::after enlarges the tap target without making the line taller.
+            <Link
+              to={roomPath(event.slug, room.code)}
+              className="relative inline-flex items-center gap-1 text-[12.5px] text-muted after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-ink hover:underline"
+            >
+              <PinIcon className="size-3.5 shrink-0" />
+              {roomText}
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[12.5px] text-muted">
+              <PinIcon className="size-3.5 shrink-0" />
+              {roomText}
+            </span>
+          )}
+          {session.track && <span className="chip chip-track">{session.track}</span>}
+          {files > 0 && (
+            <Link
+              to={details}
+              className="chip chip-room relative after:absolute after:inset-x-0 after:-inset-y-2.5"
+            >
+              <FileIcon className="size-3.5" />
+              {tn("materials.count", files)}
+            </Link>
+          )}
+        </div>
+        {variant === "favorite" && !sessionIds.has(session.id) && (
+          <p className="text-xs text-muted">{t("schedule.followedRoom")}</p>
         )}
       </div>
 
-      {variant === "favorite" ? (
-        <a
-          href={sessionIcsUrl(session.id)}
-          download
-          aria-label={`Add to calendar: ${session.title}`}
-          className="flex size-11 shrink-0 items-center justify-center rounded-control bg-violet-tint text-violet-700"
-        >
-          <CalendarIcon />
-        </a>
-      ) : (
-        <FavoriteButton target={{ session_id: session.id }} name={session.title} />
-      )}
+      <div className="flex shrink-0 flex-col gap-1.5">
+        <FavoriteButton
+          target={{ session_id: session.id }}
+          name={session.title}
+          variant="soft"
+        />
+        {variant === "favorite" && (
+          <a
+            href={sessionIcsUrl(session.id)}
+            download
+            aria-label={`${t("schedule.addToCalendar")} ${session.title}`}
+            className="flex size-11 items-center justify-center rounded-full bg-violet-tint text-violet-700"
+          >
+            <CalendarIcon />
+          </a>
+        )}
+      </div>
     </article>
   );
 }

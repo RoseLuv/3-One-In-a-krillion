@@ -1,6 +1,11 @@
 // All times are shown in the event's IANA time zone, never the browser's.
-// The interface is in English, so dates are too, whatever the browser language.
-const LOCALE = "en-GB";
+// The interface language decides how dates are written, so the locale is set by
+// the I18nProvider; English is the default for anything rendered outside it.
+let currentLocale = "en-GB";
+
+export function setTimeLocale(next: string) {
+  currentLocale = next;
+}
 
 const cache = new Map<string, Intl.DateTimeFormat>();
 
@@ -48,7 +53,7 @@ export function minutesIntoDay(value: string | Date, timeZone: string): number {
 }
 
 export function formatTime(value: string | Date, timeZone: string): string {
-  return formatter(LOCALE, {
+  return formatter(currentLocale, {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
@@ -58,7 +63,7 @@ export function formatTime(value: string | Date, timeZone: string): string {
 
 /** Format a plain calendar date (YYYY-MM-DD) without shifting it between zones. */
 export function formatDay(day: string): string {
-  return formatter(LOCALE, {
+  return formatter(currentLocale, {
     timeZone: "UTC",
     weekday: "long",
     day: "numeric",
@@ -72,8 +77,13 @@ export function formatDateRange(start: string | null, end: string | null): strin
   return `${formatDay(start)} – ${formatDay(end)}`;
 }
 
-export function formatTimeRange(start: string, end: string | null, timeZone: string): string {
-  if (!end) return `${formatTime(start, timeZone)} (end time TBA)`;
+export function formatTimeRange(
+  start: string,
+  end: string | null,
+  timeZone: string,
+  endTba = "end time TBA",
+): string {
+  if (!end) return `${formatTime(start, timeZone)} (${endTba})`;
   const endDay = dayKey(end, timeZone);
   const suffix = endDay === dayKey(start, timeZone) ? "" : ` (${formatDay(endDay)})`;
   return `${formatTime(start, timeZone)}–${formatTime(end, timeZone)}${suffix}`;
@@ -112,13 +122,14 @@ export function groupByDay<T extends { starts_at: string }>(
 export function dayParts(day: string): { weekday: string; date: string } {
   const noon = new Date(`${day}T12:00:00Z`);
   return {
-    weekday: formatter(LOCALE, { timeZone: "UTC", weekday: "short" }).format(noon),
-    date: formatter(LOCALE, { timeZone: "UTC", day: "numeric", month: "short" }).format(noon),
+    weekday: formatter(currentLocale, { timeZone: "UTC", weekday: "short" }).format(noon),
+    date: formatter(currentLocale, { timeZone: "UTC", day: "numeric", month: "short" }).format(noon),
   };
 }
 
 /** The zone's short name on a given date, such as CET. Falls back to the IANA name. */
 export function zoneAbbreviation(value: string | Date, timeZone: string): string {
+  // Always English: CET reads the same in both languages, and "SEČ" helps nobody.
   const part = formatter("en-GB", { timeZone, timeZoneName: "short" })
     .formatToParts(new Date(value))
     .find((p) => p.type === "timeZoneName");
@@ -134,7 +145,7 @@ export function formatShortDay(day: string): string {
 /** A compact range such as "4-5 Dec 2026". */
 export function formatShortRange(start: string | null, end: string | null): string {
   if (!start) return "";
-  const format = formatter(LOCALE, {
+  const format = formatter(currentLocale, {
     timeZone: "UTC",
     day: "numeric",
     month: "short",

@@ -38,6 +38,12 @@ export function stepText(step: Step, published: boolean): { title: string; intro
       title: "Review schedule links",
       intro: `Check each session's room, especially the ones marked unsure, then confirm.${draftNote}`,
     },
+    materials: {
+      title: "Presentations and photos",
+      intro: `Share links to slides, photo albums and recordings. You can come back to add them during or after the event.${
+        published ? " Saved links reach participants right away." : ""
+      }`,
+    },
     publish: { title: "Publish", intro: "Choose whether participants can see this event." },
   }[step];
 }

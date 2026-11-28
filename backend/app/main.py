@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.ai.jobs import recover_interrupted_jobs
-from app.routers import admin, auth, calendar, participants, public
+from app.routers import admin, auth, calendar, participants, public, qr
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +27,7 @@ app.include_router(auth.router)
 app.include_router(public.router)
 app.include_router(participants.router)
 app.include_router(calendar.router)
+app.include_router(qr.router)
 app.include_router(admin.router)
 
 

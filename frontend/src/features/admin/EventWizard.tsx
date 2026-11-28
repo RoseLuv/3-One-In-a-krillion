@@ -7,10 +7,12 @@ import { DrawStep } from "./DrawStep";
 import { EventForm, eventFields } from "./EventForm";
 import { FloorPlanStep } from "./FloorPlanStep";
 import { InteriorStep } from "./InteriorStep";
+import { MaterialsStep } from "./MaterialsStep";
 import { PdfUpload } from "./PdfUpload";
 import { PublishStep } from "./PublishStep";
 import { ReviewSchedule } from "./ReviewSchedule";
 import { SessionsEditor } from "./SessionsEditor";
+import { SpeakersEditor } from "./SpeakersEditor";
 import { Stepper, STEPS, type Step } from "./Stepper";
 import { stepText } from "./stepText";
 import { TagStep } from "./TagStep";
@@ -67,6 +69,7 @@ export function EventWizard() {
             {/* Remount when the saved values change, e.g. after applying a draft. */}
             <EventForm key={JSON.stringify(eventFields(event.data))} event={event.data} />
             <SessionsEditor eventId={id} />
+            <SpeakersEditor eventId={id} />
           </div>
         )}
         {step === "floor-plans" && <FloorPlanStep eventId={id} />}
@@ -93,6 +96,7 @@ export function EventWizard() {
             onContinue={() => goTo("publish")}
           />
         )}
+        {step === "materials" && <MaterialsStep eventId={id} />}
         {step === "publish" && <PublishStep event={event.data} />}
       </main>
     </div>

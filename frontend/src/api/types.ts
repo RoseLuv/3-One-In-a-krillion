@@ -233,3 +233,26 @@ export interface AdminFloorPlan {
 export interface UploadedFloorPlan extends AdminFloorPlan {
   page_count: number;
 }
+
+// Materials and speaker profiles (see backend app/schemas/materials.py)
+
+export const MATERIAL_KINDS = ["presentation", "photos", "recording", "document", "link"] as const;
+export type MaterialKind = (typeof MATERIAL_KINDS)[number];
+
+export interface Material {
+  id: number;
+  /** NULL for material that belongs to the whole event. */
+  session_id: number | null;
+  kind: MaterialKind;
+  title: string;
+  url: string;
+}
+
+export interface Speaker {
+  id: number;
+  name: string;
+  headline: string;
+  bio: string;
+  photo_url: string;
+  link_url: string;
+}

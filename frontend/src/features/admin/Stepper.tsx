@@ -1,4 +1,9 @@
-import { useAdminFloorPlans, useAdminRooms, useAdminSessions } from "../../api/admin";
+import {
+  useAdminFloorPlans,
+  useAdminMaterials,
+  useAdminRooms,
+  useAdminSessions,
+} from "../../api/admin";
 import type { AdminEvent } from "../../api/types";
 import { CheckIcon } from "../../components/icons";
 import { hasContent } from "../map/drawing";
@@ -12,6 +17,7 @@ export const STEPS = [
   ["build", "Build model"],
   ["interiors", "Room interiors"],
   ["review", "Review links"],
+  ["materials", "Slides and photos"],
   ["publish", "Publish"],
 ] as const;
 
@@ -29,6 +35,7 @@ export function Stepper({
   const rooms = useAdminRooms(event.id).data;
   const sessions = useAdminSessions(event.id).data;
   const plans = useAdminFloorPlans(event.id).data;
+  const materials = useAdminMaterials(event.id).data;
 
   // A tick reflects saved data, not just having visited the step.
   const done: Record<Step, boolean> = {
@@ -39,6 +46,7 @@ export function Stepper({
     build: plans?.some((p) => p.status === "ready") ?? false,
     interiors: rooms?.some((r) => r.layout?.items.length) ?? false,
     review: (sessions?.length ?? 0) > 0 && !sessions!.some(needsReview),
+    materials: (materials?.length ?? 0) > 0,
     publish: event.is_published,
   };
 

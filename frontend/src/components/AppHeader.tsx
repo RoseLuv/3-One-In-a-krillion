@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeftIcon } from "./icons";
 
 /** The plum participant header. Each screen sets its own content. */
 export function AppHeader({
@@ -19,7 +21,15 @@ export function AppHeader({
 }) {
   return (
     <header className="on-plum bg-plum-900 text-white">
-      <div className={`mx-auto px-5 pt-5 pb-4 ${width}`}>
+      <div className={`mx-auto px-5 pt-2 pb-4 ${width}`}>
+        {/* The way back to the home page, which also leads to the organiser area. */}
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-on-dark-muted hover:text-white"
+        >
+          <ArrowLeftIcon className="size-4" />
+          All events
+        </Link>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 space-y-1">
             {eyebrow && <p className="eyebrow text-pink-on-dark">{eyebrow}</p>}

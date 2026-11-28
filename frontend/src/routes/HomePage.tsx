@@ -14,7 +14,7 @@ export function HomePage() {
             to="/admin"
             className="inline-flex min-h-11 items-center rounded-control border border-plum-line px-4 text-sm font-semibold hover:bg-plum-800"
           >
-            Organiser login
+            Organiser area
           </Link>
         </div>
       </header>

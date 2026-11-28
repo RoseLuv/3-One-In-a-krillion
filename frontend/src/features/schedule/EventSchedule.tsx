@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import type { EventDetail, Session } from "../../api/types";
 import { AppHeader } from "../../components/AppHeader";
 import { ShareIcon } from "../../components/icons";
@@ -251,12 +250,6 @@ export function EventSchedule() {
             </div>
           </section>
         )}
-
-        <p className="text-center">
-          <Link to="/" className="inline-flex min-h-11 items-center text-xs text-muted">
-            All events
-          </Link>
-        </p>
       </div>
     </>
   );

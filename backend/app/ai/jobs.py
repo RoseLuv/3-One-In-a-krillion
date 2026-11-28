@@ -22,9 +22,21 @@ from app.services.linking import should_apply_assignment
 from app.services.scheduling import touch
 
 from .envelope import AIRequest, AIResponse, Attachment, Task
-from .outputs import OUTPUT_MODELS, BuildVenueOutput, ExtractEventOutput, SuggestLayoutOutput
+from .outputs import (
+    OUTPUT_MODELS,
+    BuildVenueOutput,
+    DetectRoomsOutput,
+    ExtractEventOutput,
+    SuggestLayoutOutput,
+)
 from .provider import AIProvider, get_provider
-from .validate import OutputRejected, validate_build, validate_extraction, validate_layout
+from .validate import (
+    OutputRejected,
+    validate_build,
+    validate_detected_rooms,
+    validate_extraction,
+    validate_layout,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +44,7 @@ PROMPT_VERSIONS: dict[str, str] = {
     "extract_event_details": "extract_event_v1",
     "build_venue_model": "build_venue_v1",
     "suggest_room_layout": "suggest_layout_v1",
+    "detect_rooms": "detect_rooms_v1",
 }
 _PROMPT_DIR = Path(__file__).parent / "prompts"
 
@@ -206,9 +219,14 @@ async def _execute(
             job = await db.get(AIJob, job_id)
             if job is None:
                 return
-            validated: ExtractEventOutput | BuildVenueOutput | SuggestLayoutOutput
+            validated: (
+                ExtractEventOutput | BuildVenueOutput | SuggestLayoutOutput | DetectRoomsOutput
+            )
             if isinstance(parsed, ExtractEventOutput):
                 validated = validate_extraction(parsed)
+            elif isinstance(parsed, DetectRoomsOutput):
+                # Only a proposal: the manager reviews the rooms before they are saved.
+                validated = validate_detected_rooms(parsed, request.inputs)
             elif isinstance(parsed, SuggestLayoutOutput):
                 # Only a suggestion: the manager reviews it in the editor before saving.
                 validated = validate_layout(parsed, request.inputs)

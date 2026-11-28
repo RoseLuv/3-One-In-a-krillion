@@ -26,6 +26,9 @@ MIN_TEXT_CHARS = 200  # less than this means a scanned PDF
 MAX_TEXT_CHARS = 120_000
 MAX_PDF_PAGES = 4
 MAX_IMAGE_SIDE = 2560
+# Reading room labels needs small text to be large enough (tested: names were misread at
+# 778 px wide and read correctly at 2334 px).
+MIN_IMAGE_SIDE: dict[str, int] = {"detect_rooms": 2400}
 MAX_TOKENS = 16_000
 RETRIES = 3
 # Extra request options per task. Planning a room is open-ended: with thinking on, the
@@ -132,7 +135,8 @@ class PerunAdapter:
                 parts.extend(_image_part(page) for page in pages)
                 needs_vision = True
             else:
-                parts.append(_image_part(await image_for_model(raw, MAX_IMAGE_SIDE)))
+                min_side = MIN_IMAGE_SIDE.get(req.task, 0)
+                parts.append(_image_part(await image_for_model(raw, MAX_IMAGE_SIDE, min_side)))
                 needs_vision = True
         return parts, notes, needs_vision
 

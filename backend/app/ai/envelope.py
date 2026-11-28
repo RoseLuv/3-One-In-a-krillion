@@ -2,7 +2,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
-Task = Literal["extract_event_details", "build_venue_model", "suggest_room_layout"]
+Task = Literal[
+    "extract_event_details", "build_venue_model", "suggest_room_layout", "detect_rooms"
+]
 
 
 class Attachment(BaseModel):

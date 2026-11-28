@@ -1,0 +1,366 @@
+"""A demo event filled with test data, created fresh on every run.
+
+Rows are built through the same pydantic schemas the admin API uses, so seeded
+data always satisfies the app's own validation rules. Run it with:
+
+    python -m app.cli seed-demo
+"""
+
+from datetime import date, timedelta
+from typing import Any
+
+from pydantic import TypeAdapter
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Event, FloorPlan, Material, Room, Session, Speaker, utcnow
+from app.schemas.admin import EventCreate, RoomIn, SessionIn
+from app.schemas.materials import MaterialIn, SpeakerIn, speaker_key
+from app.services.mock_plan import build_mock_plan
+from app.services.storage import get_storage, new_key
+from app.services.scheduling import local_to_utc
+
+TIMEZONE = "Europe/Prague"
+VENUE_NAME = "Clarion Congress Hotel Prague"
+VENUE_ADDRESS = "Freyova 33, 190 00 Prague 9, Czechia"
+# In the future even months from now, so favorites and reminders can be tested.
+DAYS_AHEAD = 14
+
+DESCRIPTION = """Two days of talks and hands-on workshops about building software for real
+venues: schedules that shift at the last minute, rooms that change shape, and
+maps people can actually read. This event exists to fill every field with test
+data, so no screen in the app is ever empty.
+
+What to try: browse the schedule without an account, favorite a talk, find a
+room on the map, open a room QR code, add the calendar feed to a phone, and
+check the on-site reminders."""
+
+KEYNOTE = "Opening keynote: one event, a krillion rooms"
+ICAL_WORKSHOP = "Workshop: iCalendar feeds done right"
+
+
+def _at(day: date, time: str) -> str:
+    return f"{day.isoformat()}T{time}"
+
+
+def _rooms() -> list[RoomIn]:
+    specs = [
+        ("HALL-A", "Grand Hall A", "Ground floor, left of the main entrance", 350),
+        ("HALL-B", "Hall B", "Ground floor, right of the main entrance", 180),
+        ("WS-1", "Workshop Room 1", "First floor, room 114; lift and stairs by the foyer", 40),
+        ("LOUNGE", "Speakers' Lounge", "Mezzanine, above the foyer", 25),
+    ]
+    return [
+        RoomIn(code=code, name=name, location_text=location, capacity=capacity)
+        for code, name, location, capacity in specs
+    ]
+
+
+def _sessions(first_day: date, second_day: date) -> list[dict[str, Any]]:
+    return [
+        {
+            "title": KEYNOTE,
+            "description": "Why venue software is mostly a data-modelling problem, and what we "
+            "learned shipping schedules for events with one room and with five hundred.",
+            "speakers": ["Ada Lovelace"],
+            "track": "Keynote",
+            "room_code": "HALL-A",
+            "room_label": "Grand Hall A",
+            "starts": _at(first_day, "09:00"),
+            "ends": _at(first_day, "09:45"),
+        },
+        {
+            "title": "Postgres in anger: partitions, pools and pagers",
+            "description": "War stories from keeping a multi-tenant event platform fast while "
+            "every customer publishes at the same time on the same morning.",
+            "speakers": ["Grace Hopper", "Edsger Dijkstra"],
+            "track": "Database",
+            "room_code": "HALL-B",
+            "room_label": "Hall B",
+            "starts": _at(first_day, "10:00"),
+            "ends": _at(first_day, "11:00"),
+        },
+        {
+            "title": "Vector search without the hype",
+            "description": "Where embeddings genuinely help an event app (finding the right "
+            "room from a scribbled label) and where a plain LIKE query still wins.",
+            "speakers": ["Ada Lovelace"],
+            "track": "Database",
+            "room_code": "HALL-A",
+            "room_label": "Grand Hall A",
+            "starts": _at(first_day, "11:15"),
+            "ends": _at(first_day, "12:15"),
+        },
+        {
+            "title": "Workshop: async SQLAlchemy from zero",
+            "description": "Bring a laptop. We build a small async service together: sessions, "
+            "engine setup, lazy-loading traps and the N+1 queries that follow.",
+            "speakers": ["Radia Perlman"],
+            "track": "Workshop",
+            "room_code": "WS-1",
+            "room_label": "Workshop Room 1",
+            "starts": _at(first_day, "13:30"),
+            "ends": _at(first_day, "15:00"),
+        },
+        {
+            "title": "Lights, camera, latency: streaming the keynote",
+            "description": "How to push a single stage to fifty overflow rooms with under two "
+            "seconds of delay, and what fails first when the venue Wi-Fi melts.",
+            "speakers": ["Linus Torvalds"],
+            "track": "Infrastructure",
+            "room_code": "HALL-B",
+            "room_label": "Hall B",
+            "starts": _at(first_day, "15:15"),
+            "ends": _at(first_day, "16:00"),
+        },
+        {
+            "title": "React 19 in production: what actually changed",
+            "description": "A calm tour of what React 19 means for a codebase that is mostly "
+            "forms and lists: actions, transitions and the new ref handling.",
+            "speakers": ["Linus Torvalds"],
+            "track": "Frontend",
+            "room_code": "HALL-B",
+            "room_label": "Hall B",
+            "starts": _at(second_day, "09:30"),
+            "ends": _at(second_day, "10:30"),
+        },
+        {
+            "title": "Three.js floor maps people can actually read",
+            "description": "Turning an uploaded floor plan into a 2D and 3D map without lying "
+            "about the geometry, and the label-placement tricks that made it legible.",
+            "speakers": ["Ada Lovelace", "Linus Torvalds"],
+            "track": "Frontend",
+            "room_code": "HALL-A",
+            "room_label": "Grand Hall A",
+            "starts": _at(second_day, "11:00"),
+            "ends": _at(second_day, "12:00"),
+        },
+        {
+            "title": ICAL_WORKSHOP,
+            "description": "Calendar feeds look easy until an event moves. We cover SEQUENCE, "
+            "LAST-MODIFIED and time zones, and debug three broken feeds live.",
+            "speakers": ["Radia Perlman"],
+            "track": "Workshop",
+            "room_code": "WS-1",
+            "room_label": "Workshop Room 1",
+            "starts": _at(second_day, "13:00"),
+            "ends": _at(second_day, "14:30"),
+        },
+        {
+            "title": "Lightning demos from the hallway track",
+            "description": "Five-minute demos from attendees, sign-up sheet at the info desk. "
+            "The room is intentionally unbooked: this slot is decided on-site.",
+            "speakers": [],
+            "track": "Misc",
+            "room_code": None,
+            "room_label": "To be announced",
+            "starts": _at(second_day, "15:15"),
+            "ends": _at(second_day, "16:00"),
+        },
+        {
+            "title": "Closing panel: ask us anything",
+            "description": "All speakers back on stage. Questions collected through the event "
+            "app and from the floor; the awkward ones go first.",
+            "speakers": [
+                "Ada Lovelace",
+                "Grace Hopper",
+                "Edsger Dijkstra",
+                "Radia Perlman",
+                "Linus Torvalds",
+            ],
+            "track": "Keynote",
+            "room_code": "HALL-A",
+            "room_label": "Grand Hall A",
+            "starts": _at(second_day, "16:00"),
+            "ends": _at(second_day, "17:00"),
+        },
+    ]
+
+
+def _materials() -> list[dict[str, Any]]:
+    return [
+        {"kind": "link", "title": "Conference website", "url": "https://example.com/devdays", "session_title": None},
+        {"kind": "document", "title": "Venue guide (PDF)", "url": "https://example.com/venue-guide", "session_title": None},
+        {"kind": "photos", "title": "Day 1 photo album", "url": "https://example.com/photos/day-1", "session_title": None},
+        {"kind": "presentation", "title": "Keynote slides", "url": "https://example.com/slides/keynote.pdf", "session_title": KEYNOTE},
+        {"kind": "recording", "title": "Keynote recording", "url": "https://example.com/recordings/keynote", "session_title": KEYNOTE},
+        {"kind": "presentation", "title": "Workshop notes", "url": "https://example.com/slides/ical-workshop.pdf", "session_title": ICAL_WORKSHOP},
+    ]
+
+
+def _speakers() -> list[SpeakerIn]:
+    return [
+        SpeakerIn(
+            name="Ada Lovelace",
+            headline="Chief architect, Analytical Engines Ltd.",
+            bio="Ada designs scheduling systems for venues of every size and maintains the "
+            "open-source floor-plan toolkit behind this event's map.",
+            photo_url="https://example.com/photos/speakers/ada.jpg",
+            link_url="https://example.com/speakers/ada",
+        ),
+        SpeakerIn(
+            name="Grace Hopper",
+            headline="Database reliability lead, COBOL Corp.",
+            bio="Grace keeps a multi-tenant Postgres fleet fast and has strong opinions about "
+            "connection pools. She has never lost a publication morning.",
+            photo_url="https://example.com/photos/speakers/grace.jpg",
+            link_url="https://example.com/speakers/grace",
+        ),
+        SpeakerIn(
+            name="Edsger Dijkstra",
+            headline="Professor emeritus of shortest paths",
+            bio="Edsger studies the routes people actually take through buildings, which are "
+            "rarely the shortest ones.",
+            photo_url="https://example.com/photos/speakers/edsger.jpg",
+            link_url="https://example.com/speakers/edsger",
+        ),
+        SpeakerIn(
+            name="Radia Perlman",
+            headline="Network engineer; workshop teacher",
+            bio="Radia invents protocols that survive bad networks and teaches hands-on "
+            "workshops that survive bad projectors.",
+            photo_url="https://example.com/photos/speakers/radia.jpg",
+            link_url="https://example.com/speakers/radia",
+        ),
+        SpeakerIn(
+            name="Linus Torvalds",
+            headline="Frontend engineer and map maker",
+            bio="Linus builds the 2D and 3D venue maps for this event and will tell you "
+            "exactly which parts of Three.js he does not use.",
+            photo_url="https://example.com/photos/speakers/linus.jpg",
+            link_url="https://example.com/speakers/linus",
+        ),
+    ]
+
+
+async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) -> dict[str, Any]:
+    from app.routers.admin.events import _unique_slug  # keeps the other CLI commands light
+
+    first_day = date.today() + timedelta(days=DAYS_AHEAD)
+    second_day = first_day + timedelta(days=1)
+    event_in = EventCreate(
+        name="Krillion Tech Days (demo)",
+        timezone=TIMEZONE,
+        description=DESCRIPTION,
+        starts_on=first_day,
+        ends_on=second_day,
+        venue_name=VENUE_NAME,
+        venue_address=VENUE_ADDRESS,
+    )
+    event = Event(
+        owner_id=owner_id,
+        slug=await _unique_slug(db, event_in.name),
+        is_published=publish,
+        details_pdf_key=None,
+        **event_in.model_dump(),
+    )
+    db.add(event)
+    await db.flush()
+
+    rooms = [
+        Room(event_id=event.id, floor_plan_id=None, outline=None, **room_in.model_dump())
+        for room_in in _rooms()
+    ]
+    db.add_all(rooms)
+    await db.flush()
+    room_by_code = {room.code: room for room in rooms}
+
+    # A mockup ground floor: PNG + map drawing + tagged outlines + built geometry,
+    # all derived from the same rectangles, so the map works without an AI provider.
+    plan = None
+    try:
+        mock = build_mock_plan()
+        storage = get_storage()
+        source_key = new_key(event.id, "plans/source", "png")
+        image_key = new_key(event.id, "plans/rendered", "png")
+        await storage.save(source_key, mock.png, "image/png")
+        await storage.save(image_key, mock.png, "image/png")
+        plan = FloorPlan(
+            event_id=event.id,
+            level=0,
+            label="Ground floor (mockup)",
+            source_key=source_key,
+            image_key=image_key,
+            image_w=mock.width,
+            image_h=mock.height,
+            status="ready",
+            geometry=mock.geometry,
+            meters_per_px=mock.meters_per_px,
+            drawing=mock.drawing,
+        )
+        db.add(plan)
+        await db.flush()
+        for code, outline in mock.outlines.items():
+            room = room_by_code[code]
+            room.floor_plan_id = plan.id
+            room.outline = outline
+    except Exception as exc:  # the plan is a bonus; the seeded event must still survive
+        if plan is not None:
+            await db.rollback_nested()
+        print(f"Skipping the mock floor plan: {exc}")
+        plan = None
+
+    sessions = []
+    for spec in _sessions(first_day, second_day):
+        session_in = SessionIn(
+            title=spec["title"],
+            description=spec["description"],
+            speakers=spec["speakers"],
+            track=spec["track"],
+            room_id=None,
+            room_label_raw=spec["room_label"],
+            starts_at_local=spec["starts"],
+            ends_at_local=spec["ends"],
+        )
+        room = room_by_code.get(spec["room_code"]) if spec["room_code"] else None
+        sessions.append(
+            Session(
+                event_id=event.id,
+                room_id=room.id if room else None,
+                room_label_raw=session_in.room_label_raw,
+                title=session_in.title,
+                description=session_in.description,
+                speakers=session_in.speakers,
+                track=session_in.track,
+                starts_at=local_to_utc(session_in.starts_at_local, event.timezone),
+                ends_at=local_to_utc(session_in.ends_at_local, event.timezone)
+                if session_in.ends_at_local
+                else None,
+                link_confirmed=room is not None,
+                link_confidence=None,
+                sequence=0,
+                updated_at=utcnow(),
+            )
+        )
+    db.add_all(sessions)
+    await db.flush()
+    session_by_title = {s.title: s for s in sessions}
+
+    materials = []
+    for spec in _materials():
+        material_in = MaterialIn(kind=spec["kind"], title=spec["title"], url=spec["url"])
+        linked = session_by_title.get(spec["session_title"]) if spec["session_title"] else None
+        materials.append(
+            Material(
+                event_id=event.id,
+                session_id=linked.id if linked else None,
+                kind=material_in.kind,
+                title=material_in.title,
+                url=material_in.url,
+            )
+        )
+    db.add_all(materials)
+
+    speakers = [
+        Speaker(event_id=event.id, name_key=speaker_key(speaker_in.name), **speaker_in.model_dump())
+        for speaker_in in _speakers()
+    ]
+    db.add_all(speakers)
+
+    return {
+        "event": event,
+        "rooms": len(rooms),
+        "sessions": len(sessions),
+        "materials": len(materials),
+        "speakers": len(speakers),
+        "floor_plan": plan.label if plan else None,
+    }

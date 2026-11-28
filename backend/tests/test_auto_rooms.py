@@ -12,40 +12,32 @@ def rooms(*items: DetectedRoom) -> DetectRoomsOutput:
     return DetectRoomsOutput(rooms=list(items))
 
 
-def test_codes_are_made_valid_and_unique():
-    out = validate_detected_rooms(
-        rooms(
-            DetectedRoom(name="Nápoje / káva", box=[100, 100, 300, 300]),
-            DetectedRoom(name="Hall", code="HALL", box=[400, 100, 600, 300]),
-            DetectedRoom(name="Hall", code="HALL", box=[400, 400, 600, 600]),
-        ),
-        {"existing_codes": ["hall"]},
-    )
-    assert [r.code for r in out.rooms] == ["NAPOJE-KAVA", "HALL-2", "HALL-3"]
+def test_only_outlines_come_back_never_names_or_ids():
+    assert set(DetectedRoom.model_fields) == {"box", "confidence"}
 
 
-def test_tiny_huge_and_unnamed_boxes_are_dropped():
+def test_tiny_huge_and_overlapping_boxes_are_dropped():
     out = validate_detected_rooms(
         rooms(
-            DetectedRoom(name="Ok", box=[100, 100, 200, 200]),
-            DetectedRoom(name="Speck", box=[100, 100, 102, 102]),
-            DetectedRoom(name="Everything", box=[0, 0, 1000, 1000]),
-            DetectedRoom(name="  ", box=[300, 300, 400, 400]),
+            DetectedRoom(box=[100, 100, 200, 200], confidence=0.9),
+            DetectedRoom(box=[105, 105, 195, 195], confidence=0.5),  # the same room again
+            DetectedRoom(box=[100, 100, 102, 102]),
+            DetectedRoom(box=[0, 0, 1000, 1000]),
         ),
         {},
     )
-    assert [r.name for r in out.rooms] == ["Ok"]
+    assert [r.box for r in out.rooms] == [[100, 100, 200, 200]]
     assert len(out.warnings) == 3
 
 
 def test_boxes_are_clamped_and_ordered_not_moved():
-    out = validate_detected_rooms(rooms(DetectedRoom(name="A", box=[300, 400, -20, 1200])), {})
+    out = validate_detected_rooms(rooms(DetectedRoom(box=[300, 400, -20, 1200])), {})
     assert out.rooms[0].box == [0, 400, 300, 1000]
 
 
 def test_nothing_usable_is_rejected():
     with pytest.raises(OutputRejected):
-        validate_detected_rooms(rooms(DetectedRoom(name="Speck", box=[1, 1, 2, 2])), {})
+        validate_detected_rooms(rooms(DetectedRoom(box=[1, 1, 2, 2])), {})
 
 
 def test_vectorize_traces_thick_lines_into_a_valid_drawing():

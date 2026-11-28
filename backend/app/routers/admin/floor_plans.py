@@ -300,8 +300,8 @@ class AnalyzeIn(BaseModel):
 
 
 class ProposedRoom(BaseModel):
-    code: str
-    name: str
+    """Where a room is. The manager names it and gives it an ID."""
+
     outline: list[list[float]]
     confidence: float
 
@@ -337,7 +337,6 @@ async def analyze_plan(
     proposed: list[ProposedRoom] = []
     job_id = None
     if body.rooms:
-        codes = await db.scalars(select(Room.code).where(Room.event_id == plan.event_id))
         job = await create_job(
             db,
             task="detect_rooms",
@@ -345,7 +344,6 @@ async def analyze_plan(
             manager_id=manager.id,
             inputs={
                 "floor_plan": {"level": plan.level, "image_w": plan.image_w, "image_h": plan.image_h},
-                "existing_codes": list(codes),
             },
             attachments=[Attachment(kind="image", media_type="image/png", storage_key=plan.image_key)],
         )
@@ -361,8 +359,6 @@ async def analyze_plan(
             x0, y0, x1, y1 = (v / 1000 for v in room.box)
             proposed.append(
                 ProposedRoom(
-                    code=room.code or "ROOM",
-                    name=room.name,
                     outline=[[x0, y0], [x1, y0], [x1, y1], [x0, y1]],
                     confidence=room.confidence,
                 )

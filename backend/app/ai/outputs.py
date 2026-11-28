@@ -141,8 +141,8 @@ class SuggestLayoutOutput(StrictModel):
 
 
 class DetectedRoom(StrictModel):
-    name: str
-    code: str | None = None
+    """Only where a room is. Its name and ID are the manager's to give."""
+
     box: Annotated[list[float], Field(min_length=4, max_length=4)]  # x0, y0, x1, y1 in 0..1000
     confidence: float = 0.5
 

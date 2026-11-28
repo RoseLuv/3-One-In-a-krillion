@@ -1,7 +1,5 @@
 """Checks beyond the schema. Bad parts are rejected or trimmed, never repaired by guessing."""
 
-import re
-import unicodedata
 from datetime import date
 from typing import Any
 
@@ -224,45 +222,45 @@ def validate_layout(output: SuggestLayoutOutput, inputs: dict[str, Any]) -> Sugg
     return output.model_copy(update={"items": keep, "warnings": warnings})
 
 
-_CODE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$")
-
-
-def _code_from(text: str) -> str:
-    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    code = re.sub(r"[^A-Za-z0-9]+", "-", ascii_text).strip("-").upper()[:30]
-    return code or "ROOM"
+def _overlap(a: list[float], b: list[float]) -> float:
+    """Share of the smaller box covered by the other."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return 0.0
+    smaller = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+    return w * h / smaller
 
 
 def validate_detected_rooms(output: DetectRoomsOutput, inputs: dict[str, Any]) -> DetectRoomsOutput:
-    """Keep rooms with a name and a sensible box. Codes are made valid and unique; boxes
-    are only clamped to the image, never moved or resized."""
+    """Keep sensible, separate boxes. Boxes are only clamped to the image, never moved
+    or resized. No names or IDs: the manager gives those."""
     warnings = list(output.warnings)
-    taken = {c.lower() for c in inputs.get("existing_codes", [])}
     kept: list[DetectedRoom] = []
-    for room in output.rooms:
-        name = room.name.strip()[:200]
-        if not name:
-            warnings.append("Dropped a room without a name.")
-            continue
+    dropped_small = dropped_large = dropped_duplicate = 0
+    for room in sorted(output.rooms, key=lambda r: -r.confidence):
         x0, y0, x1, y1 = (max(0.0, min(1000.0, float(v))) for v in room.box)
         x0, x1 = sorted((x0, x1))
         y0, y1 = sorted((y0, y1))
+        box = [x0, y0, x1, y1]
         if x1 - x0 < 5 or y1 - y0 < 5:
-            warnings.append(f"Dropped '{name}': its outline is too small.")
-            continue
-        if (x1 - x0) * (y1 - y0) > 0.6 * 1000 * 1000:
-            warnings.append(f"Dropped '{name}': its outline covers most of the plan.")
-            continue
-        code = (room.code or "").strip()
-        if not _CODE_OK.match(code):
-            code = _code_from(code or name)
-        base, n = code, 2
-        while code.lower() in taken:
-            code = f"{base[:36]}-{n}"
-            n += 1
-        taken.add(code.lower())
-        confidence = room.confidence if 0 <= room.confidence <= 1 else 0.5
-        kept.append(DetectedRoom(name=name, code=code, box=[x0, y0, x1, y1], confidence=confidence))
+            dropped_small += 1
+        elif (x1 - x0) * (y1 - y0) > 0.6 * 1000 * 1000:
+            dropped_large += 1
+        elif any(_overlap(box, other.box) > 0.8 for other in kept):
+            dropped_duplicate += 1
+        else:
+            confidence = room.confidence if 0 <= room.confidence <= 1 else 0.5
+            kept.append(DetectedRoom(box=box, confidence=confidence))
+    for count, what in (
+        (dropped_small, "too small"),
+        (dropped_large, "covering most of the plan"),
+        (dropped_duplicate, "overlapping another room"),
+    ):
+        if count:
+            warnings.append(f"Dropped {count} outline(s) {what}.")
     if not kept:
-        raise OutputRejected("No rooms with a readable name were found on this plan.")
+        raise OutputRejected("No rooms were found on this plan.")
+    # Top-to-bottom, left-to-right, so the list reads like the plan.
+    kept.sort(key=lambda r: (round(r.box[1] / 50), r.box[0]))
     return output.model_copy(update={"rooms": kept, "warnings": warnings})

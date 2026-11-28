@@ -178,19 +178,29 @@ export function FloorPlanTagger({
     setMode("select");
   };
 
-  /** Add the AI's rooms as unsaved outlines, skipping rooms already tagged here. */
+  /** Add the AI's outlines as unsaved, unnamed rooms, skipping ones already outlined here. */
   const addProposals = (proposals: ProposedRoom[]) => {
-    const known = new Set(tags.flatMap((t) => [t.code.trim().toLowerCase(), t.name.trim().toLowerCase()]));
-    const fresh = proposals.filter(
-      (r) => !known.has(r.code.toLowerCase()) && !known.has(r.name.toLowerCase()),
-    );
+    const box = (outline: Point[]) => {
+      const xs = outline.map((v) => v[0]);
+      const ys = outline.map((v) => v[1]);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    // Share of the smaller box that the other one covers.
+    const overlap = (a: number[], b: number[]) => {
+      const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+      const h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+      if (w <= 0 || h <= 0) return 0;
+      return (w * h) / Math.min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]));
+    };
+    const existing = tags.map((t) => box(t.outline));
+    const fresh = proposals.filter((r) => !existing.some((e) => overlap(box(r.outline), e) > 0.6));
     setTags((all) => [
       ...all,
       ...fresh.map((r) => ({
         key: `new-${nextKey.current++}`,
         id: null,
-        code: r.code,
-        name: r.name,
+        code: "",
+        name: "",
         location_text: "",
         capacity: "",
         outline: r.outline,
@@ -199,6 +209,7 @@ export function FloorPlanTagger({
     ]);
     setMode("select");
     setSelectedKey(null);
+    return fresh.length;
   };
 
   const updateTag = (key: string, patch: Partial<Tag>) =>
@@ -553,8 +564,8 @@ export function FloorPlanTagger({
             </header>
             {selected.aiConfidence !== undefined && (
               <p className="rounded-control bg-violet-tint p-2 text-xs text-violet-700">
-                Found by the AI ({Math.round(selected.aiConfidence * 100)}% sure). Check its name
-                and drag its corners to fit the walls.
+                Outlined by the AI ({Math.round(selected.aiConfidence * 100)}% sure). Give it an
+                ID and a name, and drag its corners to fit the walls.
               </p>
             )}
             {selected.id === null && unplaced.length > 0 && (

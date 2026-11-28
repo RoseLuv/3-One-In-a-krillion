@@ -5,9 +5,8 @@ import { hasContent } from "../map/drawing";
 import { ErrorNote, Loading, Warnings } from "../../components/ui";
 import { useAdminMutation } from "./useAdminMutation";
 
+/** Where a room is. Its name and ID are left to the manager. */
 export interface ProposedRoom {
-  code: string;
-  name: string;
   outline: Point[];
   confidence: number;
 }
@@ -33,11 +32,13 @@ export function AiPlanAssist({
   plan: AdminFloorPlan;
   /** Also propose rooms (the Tag rooms step). The Floor drawing step only draws. */
   findRooms: boolean;
-  onResult: (result: AnalyzeResult) => void;
+  /** Returns how many proposed rooms were actually added (the rest were already outlined). */
+  onResult: (result: AnalyzeResult) => number | void;
 }) {
   const hasDrawing = hasContent(plan.drawing);
   const [draw, setDraw] = useState(!hasDrawing);
   const [result, setResult] = useState<AnalyzeResult | null>(null);
+  const [added, setAdded] = useState(0);
 
   const analyze = useAdminMutation(
     eventId,
@@ -48,7 +49,7 @@ export function AiPlanAssist({
       }),
     (next) => {
       setResult(next);
-      onResult(next);
+      setAdded(onResult(next) ?? next.rooms.length);
     },
   );
 
@@ -60,7 +61,7 @@ export function AiPlanAssist({
       <h3 className="text-sm font-bold">Let the AI do it</h3>
       <p className="text-xs text-muted-2">
         {findRooms
-          ? "The AI reads your uploaded plan, finds the labelled rooms and outlines them for you. Check them, adjust their size, then save."
+          ? "The AI reads your uploaded plan and outlines where the rooms are. You give each one its ID and name, adjust its size, then save."
           : "The floor is traced from the walls and columns on your uploaded plan. You can edit the drawing afterwards."}
       </p>
       <label className="flex items-center gap-2 text-sm">
@@ -85,7 +86,10 @@ export function AiPlanAssist({
       {result && !busy && (
         <p className="text-xs font-semibold text-violet-700">
           {result.drawing && `Floor drawn: ${result.drawing.walls.length} walls, ${result.drawing.columns.length} columns. `}
-          {findRooms && `${result.rooms.length} rooms found and added as unsaved outlines.`}
+          {findRooms &&
+            `${added} new room outline(s) added` +
+              (result.rooms.length > added ? `, ${result.rooms.length - added} were already outlined` : "") +
+              ". Click each new one to give it an ID and a name."}
         </p>
       )}
       {result && <Warnings items={result.warnings} />}

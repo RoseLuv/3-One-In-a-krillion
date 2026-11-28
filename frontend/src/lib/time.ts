@@ -105,3 +105,20 @@ export function groupByDay<T extends { starts_at: string }>(
   }
   return [...groups].sort(([a], [b]) => a.localeCompare(b));
 }
+
+/** Short weekday and day number for the day pills, from a YYYY-MM-DD calendar date. */
+export function dayParts(day: string): { weekday: string; date: string } {
+  const noon = new Date(`${day}T12:00:00Z`);
+  return {
+    weekday: formatter(undefined, { timeZone: "UTC", weekday: "short" }).format(noon),
+    date: formatter(undefined, { timeZone: "UTC", day: "numeric" }).format(noon),
+  };
+}
+
+/** The zone's short name on a given date, such as CET. Falls back to the IANA name. */
+export function zoneAbbreviation(value: string | Date, timeZone: string): string {
+  const part = formatter("en-GB", { timeZone, timeZoneName: "short" })
+    .formatToParts(new Date(value))
+    .find((p) => p.type === "timeZoneName");
+  return part?.value ?? timeZone;
+}

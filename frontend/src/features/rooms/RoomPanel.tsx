@@ -1,27 +1,44 @@
 import { Link } from "react-router-dom";
 import type { Room, Session } from "../../api/types";
-import { Badge } from "../../components/ui";
+import { CloseIcon, PinIcon } from "../../components/icons";
 import { dayKey, formatDay, formatTimeRange, isLive } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { roomPath, useEventData } from "../schedule/eventData";
-import { RoomSchedule } from "../schedule/RoomSchedule";
 
-function Highlight({ label, sessions, empty }: { label: string; sessions: Session[]; empty: string }) {
+function Highlight({
+  label,
+  tone,
+  sessions,
+  empty,
+  now,
+}: {
+  label: string;
+  tone: "now" | "next";
+  sessions: Session[];
+  empty: string;
+  now: Date;
+}) {
   const { event } = useEventData();
-  const now = useNow();
   const today = dayKey(now, event.timezone);
   return (
-    <div className="rounded-lg bg-slate-100 p-3">
-      <p className="text-xs font-bold text-slate-500 uppercase">{label}</p>
-      {sessions.length === 0 && <p className="text-sm text-slate-500">{empty}</p>}
+    <div
+      className={`rounded-[14px] p-3 ${tone === "now" ? "bg-magenta-tint" : "bg-violet-tint"}`}
+    >
+      <p
+        className={`text-[11px] font-bold tracking-[0.08em] uppercase ${
+          tone === "now" ? "text-magenta-700" : "text-violet-700"
+        }`}
+      >
+        {label}
+      </p>
+      {sessions.length === 0 && <p className="mt-1 text-[13px] text-muted-2">{empty}</p>}
       {sessions.map((s) => {
         const day = dayKey(s.starts_at, event.timezone);
         return (
-          <p key={s.id} className="text-sm">
-            <span className="font-semibold">{s.title}</span>
-            <br />
-            <span className="text-slate-600">
+          <p key={s.id} className="mt-1 text-[13px] leading-snug">
+            <span className="block font-semibold">{s.title}</span>
+            <span className="text-muted-2">
               {day !== today && `${formatDay(day)}, `}
               {formatTimeRange(s.starts_at, s.ends_at, event.timezone)}
             </span>
@@ -32,7 +49,8 @@ function Highlight({ label, sessions, empty }: { label: string; sessions: Sessio
   );
 }
 
-export function RoomPanel({ room, onClose }: { room: Room; onClose?: () => void }) {
+/** The selected room on the map: a bottom sheet on phones, a side panel on desktop. */
+export function RoomPanel({ room, onClose }: { room: Room; onClose: () => void }) {
   const { event, sessions } = useEventData();
   const now = useNow();
   const own = sessions.filter((s) => s.room_id === room.id);
@@ -43,32 +61,46 @@ export function RoomPanel({ room, onClose }: { room: Room; onClose?: () => void 
 
   return (
     <section aria-label={`Room ${room.name}`} className="space-y-3">
+      <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-line lg:hidden" />
       <header className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <Badge>{room.code}</Badge>
-          <h2 className="mt-1 text-xl font-bold">{room.name}</h2>
-          {room.location_text && <p className="text-sm text-slate-600">📍 {room.location_text}</p>}
-          {room.capacity !== null && (
-            <p className="text-sm text-slate-500">Capacity {room.capacity}</p>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <span className="chip chip-room">{room.code}</span>
+          <h2 className="font-display text-[22px] leading-tight font-extrabold">{room.name}</h2>
+          {room.location_text && (
+            <p className="flex items-center gap-1.5 text-[13px] text-muted">
+              <PinIcon className="size-4 shrink-0" />
+              {room.location_text}
+            </p>
           )}
         </div>
-        {onClose && (
-          <button onClick={onClose} aria-label="Close room panel" className="p-1 text-slate-400">
-            ✕
-          </button>
-        )}
+        <button
+          onClick={onClose}
+          aria-label="Close room panel"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-ground"
+        >
+          <CloseIcon />
+        </button>
       </header>
-      <div className="flex flex-wrap items-center gap-3">
-        <FavoriteButton target={{ room_id: room.id }} name={room.name} label="Favorite room" />
-        {onClose && (
-          <Link to={roomPath(event.slug, room.code)} className="text-sm text-indigo-700 hover:underline">
-            Open room page
-          </Link>
-        )}
+      <FavoriteButton target={{ room_id: room.id }} name={room.name} variant="room" />
+      <div className="grid grid-cols-2 gap-2">
+        <Highlight
+          label="Now"
+          tone="now"
+          sessions={current}
+          empty="Nothing on right now."
+          now={now}
+        />
+        <Highlight
+          label="Next"
+          tone="next"
+          sessions={next}
+          empty="Nothing else scheduled."
+          now={now}
+        />
       </div>
-      <Highlight label="Now" sessions={current} empty="Nothing on right now." />
-      <Highlight label="Next" sessions={next} empty="Nothing else scheduled." />
-      <RoomSchedule sessions={own} now={now} />
+      <Link to={roomPath(event.slug, room.code)} className="btn-dark w-full">
+        Full room schedule
+      </Link>
     </section>
   );
 }

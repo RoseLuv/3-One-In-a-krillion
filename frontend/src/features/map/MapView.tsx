@@ -17,10 +17,13 @@ function Legend() {
     ["Selected", MAP_COLORS.selected],
   ];
   return (
-    <ul className="flex gap-3 text-xs text-slate-600">
+    <ul className="flex gap-4 text-xs text-muted">
       {items.map(([label, color]) => (
-        <li key={label} className="flex items-center gap-1">
-          <span className="size-3 rounded-sm" style={{ background: color }} />
+        <li key={label} className="flex items-center gap-1.5">
+          <span
+            className="size-3 rounded-sm border border-magenta"
+            style={{ background: color }}
+          />
           {label}
         </li>
       ))}
@@ -52,27 +55,29 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        {plans.length > 1 && (
-          <select
-            aria-label="Floor"
-            className="input w-auto"
-            value={plan.id}
-            onChange={(e) => {
-              setPlanId(Number(e.target.value));
-              setSelected(null);
-            }}
-          >
-            {plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label || `Level ${p.level}`}
-              </option>
-            ))}
-          </select>
-        )}
+      <div className="on-plum flex flex-wrap items-center gap-3 rounded-card bg-plum-900 p-2">
         <MapToggle mode={mode} onChange={setMode} />
-        <Legend />
+        {plans.length > 1 && (
+          <div role="group" aria-label="Floor" className="flex flex-wrap gap-2">
+            {plans.map((p) => (
+              <button
+                key={p.id}
+                aria-pressed={p.id === plan.id}
+                onClick={() => {
+                  setPlanId(p.id);
+                  setSelected(null);
+                }}
+                className={`min-h-11 rounded-full border px-4 text-sm font-semibold text-white ${
+                  p.id === plan.id ? "border-violet bg-violet" : "border-plum-line"
+                }`}
+              >
+                {p.label || `Level ${p.level}`}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+      <Legend />
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_24rem]">
         {mode === "2d" ? (
@@ -83,13 +88,19 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
             <Map3D key={plan.id} {...props} metersPerPx={plan.meters_per_px} />
           </Suspense>
         )}
-        <aside className="card max-h-[65vh] overflow-y-auto">
-          {selectedRoom ? (
+        {selectedRoom ? (
+          // A bottom sheet over the map on phones, above the navigation bar.
+          <aside className="fixed inset-x-0 bottom-[calc(67px+env(safe-area-inset-bottom))] z-20 max-h-[60vh] overflow-y-auto rounded-t-[26px] border border-line bg-white p-5 md:bottom-0 lg:static lg:max-h-[65vh] lg:rounded-panel">
             <RoomPanel room={selectedRoom} onClose={() => setSelected(null)} />
-          ) : (
-            <p className="text-sm text-slate-500">Select a room to see its schedule.</p>
-          )}
-        </aside>
+          </aside>
+        ) : (
+          <aside className="rounded-panel border border-line bg-white p-5 text-center">
+            <p className="section-title">Tap a room</p>
+            <p className="mt-1 text-[13px] text-muted">
+              You will see what is on now and what comes next.
+            </p>
+          </aside>
+        )}
       </div>
     </div>
   );

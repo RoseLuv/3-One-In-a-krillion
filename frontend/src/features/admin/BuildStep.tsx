@@ -48,7 +48,7 @@ function PlanCard({
         <h2 className="flex-1 font-semibold">
           Level {plan.level} {plan.label}
         </h2>
-        <span className="text-sm text-slate-500">{tagged} rooms tagged</span>
+        <span className="text-sm text-muted">{tagged} rooms tagged</span>
         <Badge
           tone={plan.status === "ready" ? "green" : plan.status === "failed" ? "red" : "slate"}
         >
@@ -67,7 +67,7 @@ function PlanCard({
         </button>
       </header>
       {plan.status === "ready" && (
-        <p className="text-xs text-slate-500">Rebuilding hides this floor's map until it finishes.</p>
+        <p className="text-xs text-muted">Rebuilding hides this floor's map until it finishes.</p>
       )}
       <ErrorNote error={build.error} />
       {plan.status === "building" && <Loading label="Building the model…" />}

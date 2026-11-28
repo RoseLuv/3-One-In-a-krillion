@@ -1,4 +1,5 @@
 import type { MapGeometry } from "../../api/types";
+import { MaximizeIcon, MinusIcon, PlusIcon } from "../../components/icons";
 import { MAP_COLORS, polygonPath } from "./geometry";
 import { usePanZoom } from "./usePanZoom";
 
@@ -36,7 +37,7 @@ export function Map2D({
       <svg
         ref={svgRef}
         viewBox={viewBox}
-        className="h-[65vh] w-full cursor-grab touch-none rounded-xl border border-slate-200 bg-white select-none active:cursor-grabbing"
+        className="h-[65vh] w-full cursor-grab touch-none rounded-card border border-line bg-[#fbf7fa] select-none active:cursor-grabbing"
         {...handlers}
       >
         <image href={imageUrl} width={imageWidth} height={imageHeight} />
@@ -50,11 +51,12 @@ export function Map2D({
               key={room.code}
               d={polygonPath(room.polygon, imageWidth, imageHeight)}
               fill={color}
-              fillOpacity={isSelected ? 0.4 : isLive ? 0.35 : 0.15}
-              stroke={color}
+              fillOpacity={isSelected ? 0.5 : isLive ? 0.4 : 0.1}
+              // The pale live fill needs a darker edge to stand out.
+              stroke={isLive && !isSelected ? MAP_COLORS.selected : color}
               strokeWidth={isSelected ? 3 : 1.5}
               vectorEffect="non-scaling-stroke"
-              className="cursor-pointer outline-none hover:fill-opacity-40 focus-visible:stroke-amber-500"
+              className="cursor-pointer outline-none hover:fill-opacity-60 focus-visible:stroke-plum-900"
               role="button"
               tabIndex={0}
               aria-label={`${name} (${room.code})${isLive ? ", session on now" : ""}`}
@@ -77,7 +79,7 @@ export function Map2D({
             fontSize={fontSize}
             textAnchor="middle"
             dominantBaseline="middle"
-            className="pointer-events-none fill-slate-900 font-semibold"
+            className="pointer-events-none fill-ink font-semibold"
             stroke="white"
             strokeWidth={fontSize / 4}
             paintOrder="stroke"
@@ -87,14 +89,14 @@ export function Map2D({
         ))}
       </svg>
       <div className="absolute top-2 right-2 flex flex-col gap-1">
-        <button className="btn-secondary" onClick={zoomIn} aria-label="Zoom in">
-          +
+        <button className="btn-outline size-11 px-0" onClick={zoomIn} aria-label="Zoom in">
+          <PlusIcon />
         </button>
-        <button className="btn-secondary" onClick={zoomOut} aria-label="Zoom out">
-          −
+        <button className="btn-outline size-11 px-0" onClick={zoomOut} aria-label="Zoom out">
+          <MinusIcon />
         </button>
-        <button className="btn-secondary" onClick={reset} aria-label="Reset view">
-          ⤢
+        <button className="btn-outline size-11 px-0" onClick={reset} aria-label="Reset view">
+          <MaximizeIcon />
         </button>
       </div>
     </div>

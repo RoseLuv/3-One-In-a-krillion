@@ -47,9 +47,9 @@ export default function Map3D({
   };
 
   return (
-    <div className="h-[65vh] overflow-hidden rounded-xl border border-slate-200">
+    <div className="h-[65vh] overflow-hidden rounded-card border border-line">
       <Canvas camera={{ position: [0, span * 0.8, span * 0.75], fov: 45 }}>
-        <color attach="background" args={["#f1f5f9"]} />
+        <color attach="background" args={["#fbf7fa"]} />
         <ambientLight intensity={1.2} />
         <directionalLight position={[10, 20, 10]} intensity={1} />
         <group position={[-W / 2, 0, -H / 2]}>
@@ -78,7 +78,7 @@ export default function Map3D({
                 base={0}
                 height={BUILDING_WALL_HEIGHT}
                 thickness={wall.thickness * W}
-                color="#475569"
+                color="#5a2f63"
                 opacity={0.55}
               />
             )),
@@ -86,7 +86,7 @@ export default function Map3D({
           {geometry.doors.map((door, i) => (
             <mesh key={i} position={[door.position[0] * W, 0.12, door.position[1] * H]}>
               <cylinderGeometry args={[(door.width * W) / 2, (door.width * W) / 2, 0.04, 24]} />
-              <meshStandardMaterial color="#b45309" />
+              <meshStandardMaterial color="#6d28d9" />
             </mesh>
           ))}
         </group>

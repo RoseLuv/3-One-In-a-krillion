@@ -2,7 +2,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { useFloorPlans } from "../api/public";
 import { EmptyState, ErrorNote, Loading } from "../components/ui";
 import { MapView } from "../features/map/MapView";
-import { RoomPanel } from "../features/rooms/RoomPanel";
+import { RoomDetail } from "../features/rooms/RoomDetail";
 import { useEventData } from "../features/schedule/eventData";
 
 /** Without a ready plan, the room list is the primary view. */
@@ -28,12 +28,13 @@ export function RoomPage() {
   const { code } = useParams();
   const { event, rooms } = useEventData();
   const room = rooms.find((r) => r.code === code);
+  if (room) return <RoomDetail key={room.id} room={room} />;
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
-      <Link to={`/e/${event.slug}/rooms`} className="text-sm text-indigo-700 hover:underline">
-        ← All rooms
+    <div className="mx-auto max-w-2xl space-y-3 p-4">
+      <Link to={`/e/${event.slug}/rooms`} className="btn-outline">
+        All rooms
       </Link>
-      {room ? <RoomPanel room={room} /> : <EmptyState>This room does not exist.</EmptyState>}
+      <EmptyState>This room does not exist.</EmptyState>
     </div>
   );
 }

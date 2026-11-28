@@ -73,13 +73,13 @@ export function TimelineGrid({
   const top = (minute: number) => (minute - first) * PX_PER_MINUTE;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-card border border-line bg-white">
       <div className="grid min-w-max" style={{ gridTemplateColumns: template }}>
-        <div className="border-b border-slate-200" />
+        <div className="border-b border-line" />
         {columns.map((column) => (
           <div
             key={column.id ?? "none"}
-            className="border-b border-l border-slate-200 p-2 text-sm font-semibold"
+            className="border-b border-l border-line p-2 text-sm font-semibold"
           >
             {column.href ? <Link to={column.href}>{column.title}</Link> : column.title}
           </div>
@@ -89,7 +89,7 @@ export function TimelineGrid({
           {hours.map((minute) => (
             <span
               key={minute}
-              className="absolute right-2 text-xs text-slate-400"
+              className="absolute right-2 text-xs text-muted"
               style={{ top: top(minute) }}
             >
               {String(Math.floor(minute / 60) % 24).padStart(2, "0")}:00
@@ -100,13 +100,13 @@ export function TimelineGrid({
         {columns.map((column) => (
           <div
             key={column.id ?? "none"}
-            className="relative border-l border-slate-200"
+            className="relative border-l border-line"
             style={{ height }}
           >
             {hours.map((minute) => (
               <div
                 key={minute}
-                className="absolute inset-x-0 border-t border-slate-100"
+                className="absolute inset-x-0 border-t border-line-soft"
                 style={{ top: top(minute) }}
               />
             ))}
@@ -114,10 +114,10 @@ export function TimelineGrid({
               <div
                 key={session.id}
                 title={session.title}
-                className={`absolute overflow-hidden rounded-md border p-1 text-xs ${
+                className={`absolute overflow-hidden rounded-chip border p-1 text-xs ${
                   isLive(session, now)
-                    ? "border-emerald-400 bg-emerald-50"
-                    : "border-indigo-200 bg-indigo-50"
+                    ? "border-[1.5px] border-magenta bg-magenta-tint"
+                    : "border-violet-line bg-violet-tint"
                 } ${session.ends_at ? "" : "border-dashed"}`}
                 style={{
                   top: top(start),
@@ -129,7 +129,7 @@ export function TimelineGrid({
                 <div className="flex items-start gap-1">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{session.title}</p>
-                    <p className="text-slate-600">
+                    <p className="text-muted-2">
                       {formatTimeRange(session.starts_at, session.ends_at, event.timezone)}
                     </p>
                   </div>
@@ -139,7 +139,7 @@ export function TimelineGrid({
             ))}
             {showNow && (
               <div
-                className="pointer-events-none absolute inset-x-0 border-t-2 border-rose-500"
+                className="pointer-events-none absolute inset-x-0 border-t-2 border-magenta"
                 style={{ top: top(nowMinute) }}
               />
             )}

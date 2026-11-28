@@ -15,9 +15,10 @@ export function liveRoomCodes(sessions: Session[], now: Date): Set<string> {
   );
 }
 
+// Selected, live and idle differ in lightness and fill strength, not only in hue.
 export const MAP_COLORS = {
-  selected: "#f59e0b",
-  live: "#10b981",
-  idle: "#6366f1",
-  idle3d: "#94a3b8",
+  selected: "#c8137a",
+  live: "#ff8fcb",
+  idle: "#6d28d9",
+  idle3d: "#dccbf7",
 };

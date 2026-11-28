@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { participantRequest, tokenStore } from "../../api/participant";
-import { Badge, EmptyState, ErrorNote } from "../../components/ui";
+import { EmptyState, ErrorNote } from "../../components/ui";
 import { useNow } from "../../lib/useNow";
 import { notificationsSupported } from "../notify/permission";
 import { roomPath, useEventData } from "../schedule/eventData";
@@ -42,7 +42,7 @@ function ImportBanner() {
   };
 
   return (
-    <div className="card space-y-2 border-indigo-300 bg-indigo-50">
+    <div className="card space-y-2 border-violet-line bg-violet-tint">
       <p className="text-sm">
         This link carries saved favorites. Use them on this device?
         {current && " They replace the favorites currently saved here."} Only accept a link you
@@ -52,7 +52,7 @@ function ImportBanner() {
         <button className="btn-primary" onClick={() => void accept()}>
           Use these favorites
         </button>
-        <button className="btn-secondary" onClick={clearParam}>
+        <button className="btn-outline" onClick={clearParam}>
           Ignore
         </button>
       </div>
@@ -66,7 +66,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   return (
     <div className="space-y-1">
       <button
-        className="btn-secondary"
+        className="btn-secondary w-full border-violet-line bg-white"
         onClick={() => {
           // The clipboard API exists only on HTTPS and localhost.
           void (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(
@@ -75,7 +75,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
           );
         }}
       >
-        {status === "copied" ? "Copied ✓" : label}
+        {status === "copied" ? "Copied" : label}
       </button>
       {status === "manual" && (
         <input
@@ -90,7 +90,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function Settings({ token, slug }: { token: string; slug: string }) {
+function CalendarCard({ token }: { token: string }) {
   const me = useMe();
   const setMinutes = useSetNotifyMinutes();
   const [permission, setPermission] = useState(
@@ -102,67 +102,64 @@ function Settings({ token, slug }: { token: string; slug: string }) {
   );
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <section className="card space-y-2">
-        <h2 className="font-semibold">Reminders</h2>
-        <label className="flex items-center gap-2 text-sm">
-          Remind me
-          <select
-            className="input w-auto"
-            value={me.data?.notify_minutes_before ?? 10}
-            disabled={!me.data || setMinutes.isPending}
-            onChange={(e) => setMinutes.mutate(Number(e.target.value))}
-          >
-            {choices.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {minutes === 0 ? "at the start" : `${minutes} min before`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-xs text-slate-500">
-          On-site reminders work only while this site is open. Subscribe to the calendar to be
-          reminded when it is closed.
+    <section className="space-y-2.5 rounded-panel border border-violet-line bg-violet-tint p-4">
+      <h2 className="section-title">Your calendar</h2>
+      <p className="text-[13px] text-muted-2">
+        The feed updates itself when times or rooms change. How often depends on your calendar app.
+      </p>
+      <a className="btn-primary w-full" href={`webcal://${window.location.host}${feedPath}`}>
+        Subscribe to my calendar feed
+      </a>
+      <label className="flex items-center gap-3 text-sm font-semibold">
+        Remind me
+        <select
+          className="input w-auto flex-1"
+          value={me.data?.notify_minutes_before ?? 10}
+          disabled={!me.data || setMinutes.isPending}
+          onChange={(e) => setMinutes.mutate(Number(e.target.value))}
+        >
+          {choices.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {minutes === 0 ? "at the start" : `${minutes} min before`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="text-xs text-muted-2">
+        On-site reminders work only while this site is open. Subscribe to the calendar to be
+        reminded when it is closed.
+      </p>
+      {permission === "default" && (
+        <button
+          className="btn-secondary w-full border-violet-line bg-white"
+          onClick={() => void Notification.requestPermission().then(setPermission)}
+        >
+          Allow browser notifications
+        </button>
+      )}
+      {permission === "denied" && (
+        <p className="text-xs text-muted-2">
+          Browser notifications are blocked. Reminders still appear on this page.
         </p>
-        {permission === "default" && (
-          <button
-            className="btn-secondary"
-            onClick={() => void Notification.requestPermission().then(setPermission)}
-          >
-            Allow browser notifications
-          </button>
-        )}
-        {permission === "denied" && (
-          <p className="text-xs text-amber-800">
-            Browser notifications are blocked. Reminders still appear on this page.
-          </p>
-        )}
-        <ErrorNote error={setMinutes.error} />
-      </section>
+      )}
+      <ErrorNote error={setMinutes.error} />
+      <CopyButton text={window.location.origin + feedPath} label="Copy link" />
+    </section>
+  );
+}
 
-      <section className="card space-y-2">
-        <h2 className="font-semibold">Your calendar</h2>
-        <p className="text-xs text-slate-500">
-          A subscription updates itself when times or rooms change. How often depends on your
-          calendar app.
-        </p>
-        <a className="btn-primary" href={`webcal://${window.location.host}${feedPath}`}>
-          Subscribe in calendar app
-        </a>
-        <CopyButton text={window.location.origin + feedPath} label="Copy calendar address" />
-      </section>
-
-      <section className="card space-y-2">
-        <h2 className="font-semibold">Another device</h2>
-        <p className="text-xs text-slate-500">
-          Anyone with this link or your calendar address can see and change your favorites.
-        </p>
-        <CopyButton
-          text={`${window.location.origin}/e/${slug}/favorites?t=${token}`}
-          label="Copy my favorites link"
-        />
-      </section>
-    </div>
+function OtherDevice({ token, slug }: { token: string; slug: string }) {
+  return (
+    <section className="card space-y-2">
+      <h2 className="text-[15px] font-semibold">Another device</h2>
+      <p className="text-xs text-muted">
+        Anyone with this link or your calendar address can see and change your favorites.
+      </p>
+      <CopyButton
+        text={`${window.location.origin}/e/${slug}/favorites?t=${token}`}
+        label="Copy my favorites link"
+      />
+    </section>
   );
 }
 
@@ -179,18 +176,22 @@ export function MyFavorites() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-3xl space-y-3">
+      <h2 className="section-title">My favorites</h2>
       <ImportBanner />
-      {token && <Settings token={token} slug={event.slug} />}
+      {token && <CalendarCard token={token} />}
 
       {favoriteRooms.length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg font-semibold">Favorite rooms</h2>
-          <ul className="flex flex-wrap gap-2">
+          <h2 className="eyebrow mb-2">Followed rooms</h2>
+          <ul className="space-y-2">
             {favoriteRooms.map((room) => (
               <li key={room.id} className="card flex items-center gap-2 py-2">
-                <Badge>{room.code}</Badge>
-                <Link to={roomPath(event.slug, room.code)} className="hover:underline">
+                <span className="chip chip-room">{room.code}</span>
+                <Link
+                  to={roomPath(event.slug, room.code)}
+                  className="min-w-0 flex-1 py-3 text-[15px] font-semibold hover:underline"
+                >
                   {room.name}
                 </Link>
                 <FavoriteButton target={{ room_id: room.id }} name={room.name} />
@@ -201,13 +202,15 @@ export function MyFavorites() {
       )}
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">My sessions</h2>
+        <h2 className="section-title mb-2">My sessions</h2>
         {mine.length === 0 ? (
-          <EmptyState>Tap ☆ on a session or room to collect it here.</EmptyState>
+          <EmptyState>Tap the heart on a session or room to collect it here.</EmptyState>
         ) : (
-          <RoomSchedule sessions={mine} now={now} showRoom />
+          <RoomSchedule sessions={mine} now={now} />
         )}
       </section>
+
+      {token && <OtherDevice token={token} slug={event.slug} />}
     </div>
   );
 }

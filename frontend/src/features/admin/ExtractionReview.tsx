@@ -86,7 +86,7 @@ export function ExtractionReview({
 
   if (apply.data) {
     return (
-      <div className="card space-y-2 border-emerald-300">
+      <div className="card space-y-2 border-violet-line">
         <p className="text-sm">
           Saved: {apply.data.created} added, {apply.data.updated} updated, {apply.data.deleted}{" "}
           deleted. {apply.data.linked} matched to rooms by name.
@@ -100,7 +100,7 @@ export function ExtractionReview({
 
   return (
     <form
-      className="card space-y-4 border-indigo-300"
+      className="card space-y-4 border-violet-line"
       onSubmit={(e) => {
         e.preventDefault();
         apply.mutate();
@@ -108,7 +108,7 @@ export function ExtractionReview({
     >
       <div>
         <h2 className="font-semibold">Review the extracted draft</h2>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted">
           Check it against your PDF. Nothing is saved until you press Save.
         </p>
       </div>
@@ -116,9 +116,9 @@ export function ExtractionReview({
       <EventInputs value={fields} onChange={setFields} />
 
       {output.rooms_mentioned.length > 0 && (
-        <div className="rounded-lg bg-slate-100 p-3 text-sm">
+        <div className="rounded-lg bg-ground p-3 text-sm">
           <p className="font-medium">Rooms mentioned in the PDF</p>
-          <p className="text-slate-500">
+          <p className="text-muted">
             Create them in the Floor plans or Tag rooms step, where you choose each room ID.
           </p>
           <ul className="mt-1 list-disc pl-5">
@@ -138,7 +138,7 @@ export function ExtractionReview({
           <fieldset
             key={session.key}
             className={`grid gap-2 rounded-lg border p-3 sm:grid-cols-4 ${
-              session.ends_at_local ? "border-slate-200" : "border-amber-400 bg-amber-50"
+              session.ends_at_local ? "border-line" : "border-magenta bg-magenta-faint"
             }`}
           >
             <Field label="Title" className="sm:col-span-2">

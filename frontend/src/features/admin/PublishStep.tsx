@@ -54,7 +54,7 @@ export function PublishStep({ event }: { event: AdminEvent }) {
               : "No ready floor plan: participants see the room list, with no map tab"}
           </li>
         </ul>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           {event.is_published
             ? "This event is visible to everyone."
             : "This event is a draft. Participants cannot see it."}
@@ -68,7 +68,7 @@ export function PublishStep({ event }: { event: AdminEvent }) {
             {event.is_published ? "Unpublish" : "Publish event"}
           </button>
           {event.is_published && (
-            <Link to={`/e/${event.slug}`} className="text-sm text-indigo-700 hover:underline">
+            <Link to={`/e/${event.slug}`} className="text-sm text-violet-700 hover:underline">
               Open the public page
             </Link>
           )}
@@ -78,7 +78,7 @@ export function PublishStep({ event }: { event: AdminEvent }) {
 
       <section className="card space-y-2">
         <h2 className="font-semibold text-red-700">Delete event</h2>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           Removes the event, its schedule, rooms, plans and everyone's favorites for it.
         </p>
         <button

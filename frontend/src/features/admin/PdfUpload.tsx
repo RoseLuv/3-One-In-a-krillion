@@ -29,7 +29,7 @@ export function PdfUpload({ event }: { event: AdminEvent }) {
       <section className="card space-y-3">
         <div>
           <h2 className="font-semibold">Event details PDF</h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             The PDF is sent to AI, which drafts the details and schedule for you to check. You can
             also skip this and type everything below.
           </p>

@@ -1,10 +1,16 @@
 import { useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
+import { BellIcon } from "../../components/icons";
+import { useNow } from "../../lib/useNow";
 
 export interface Toast {
   id: string;
   title: string;
   body: string;
+  /** Start time in milliseconds, on this device's clock. */
+  startsAt: number;
+  /** Start time as shown, in the event's zone. */
+  startLabel: string;
   href?: string;
 }
 
@@ -22,6 +28,45 @@ export function pushToast(toast: Toast) {
 
 const dismiss = (id: string) => update(toasts.filter((t) => t.id !== id));
 
+function ReminderCard({ toast }: { toast: Toast }) {
+  const now = useNow(15_000);
+  const minutes = Math.ceil((toast.startsAt - now.getTime()) / 60_000);
+
+  return (
+    <div className="on-plum pointer-events-auto rounded-card bg-plum-900 p-3.5 text-white shadow-[0_14px_34px_rgba(42,11,51,.35)]">
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-magenta">
+          <BellIcon />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow text-pink-on-dark">
+            {minutes > 0 ? `Starts in ${minutes} min` : "Started"} · {toast.startLabel}
+          </p>
+          <p className="text-[15px] leading-[1.3] font-semibold">{toast.title}</p>
+          <p className="text-[13px] text-on-dark-muted">{toast.body}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-2">
+        {toast.href && (
+          <Link
+            to={toast.href}
+            onClick={() => dismiss(toast.id)}
+            className="btn-outline flex-1 border-white text-plum-900"
+          >
+            View room
+          </Link>
+        )}
+        <button
+          onClick={() => dismiss(toast.id)}
+          className="min-h-11 flex-1 rounded-control border border-plum-line px-4 text-sm font-semibold hover:bg-plum-800"
+        >
+          Dismiss
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Toasts() {
   const items = useSyncExternalStore(
     (listener) => {
@@ -35,28 +80,11 @@ export function Toasts() {
 
   return (
     <div
-      aria-live="polite"
-      className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:left-auto sm:w-96"
+      role="status"
+      className="pointer-events-none fixed inset-x-3 top-3 z-50 mx-auto flex max-h-[80vh] max-w-sm flex-col gap-2 overflow-y-auto"
     >
       {items.map((toast) => (
-        <div key={toast.id} className="card flex items-start gap-3 border-indigo-300 shadow-lg">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{toast.title}</p>
-            <p className="text-sm text-slate-600">{toast.body}</p>
-            {toast.href && (
-              <Link
-                to={toast.href}
-                onClick={() => dismiss(toast.id)}
-                className="text-sm font-medium text-indigo-700 hover:underline"
-              >
-                View room
-              </Link>
-            )}
-          </div>
-          <button onClick={() => dismiss(toast.id)} aria-label="Dismiss" className="text-slate-400">
-            ✕
-          </button>
-        </div>
+        <ReminderCard key={toast.id} toast={toast} />
       ))}
     </div>
   );

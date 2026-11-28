@@ -16,8 +16,8 @@ const AdminApp = lazy(() => import("./features/admin/AdminApp"));
 function NotFound() {
   return (
     <main className="p-8 text-center">
-      <p className="mb-2">Page not found.</p>
-      <Link to="/" className="text-indigo-700 hover:underline">
+      <p className="mb-3">Page not found.</p>
+      <Link to="/" className="btn-outline">
         All events
       </Link>
     </main>

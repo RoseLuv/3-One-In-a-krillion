@@ -79,7 +79,7 @@ function SessionForm({
 
   return (
     <form
-      className="grid gap-2 rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 sm:grid-cols-4"
+      className="grid gap-2 rounded-lg border border-violet-line bg-violet-tint/50 p-3 sm:grid-cols-4"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();
@@ -177,7 +177,7 @@ export function SessionsEditor({ eventId }: { eventId: number }) {
       )}
       <ErrorNote error={remove.error} />
       {sessions.data.length === 0 && <EmptyState>No sessions yet.</EmptyState>}
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-line-soft">
         {sessions.data.map((session) =>
           editing === session.id ? (
             <li key={session.id} className="py-2">
@@ -192,7 +192,7 @@ export function SessionsEditor({ eventId }: { eventId: number }) {
             <li key={session.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{session.title}</p>
-                <p className="text-slate-500">
+                <p className="text-muted">
                   {session.starts_at_local.replace("T", " ")} –{" "}
                   {session.ends_at_local?.replace("T", " ") ?? "end TBA"} ·{" "}
                   {session.room_code ?? "no room"}

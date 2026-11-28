@@ -40,7 +40,7 @@ function RoomForm({
 
   return (
     <form
-      className="grid gap-2 rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 sm:grid-cols-4"
+      className="grid gap-2 rounded-lg border border-violet-line bg-violet-tint/50 p-3 sm:grid-cols-4"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();
@@ -104,7 +104,7 @@ export function RoomsEditor({ eventId }: { eventId: number }) {
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="font-semibold">Rooms ({rooms.data.length})</h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             Without a floor plan, participants see these as a list.
           </p>
         </div>
@@ -117,7 +117,7 @@ export function RoomsEditor({ eventId }: { eventId: number }) {
       )}
       <ErrorNote error={remove.error} />
       {rooms.data.length === 0 && <EmptyState>No rooms yet.</EmptyState>}
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-line-soft">
         {rooms.data.map((room) =>
           editing === room.id ? (
             <li key={room.id} className="py-2">
@@ -129,7 +129,7 @@ export function RoomsEditor({ eventId }: { eventId: number }) {
               <div className="min-w-0 flex-1">
                 <span className="font-medium">{room.name}</span>
                 {room.location_text && (
-                  <span className="text-slate-500"> · {room.location_text}</span>
+                  <span className="text-muted"> · {room.location_text}</span>
                 )}
               </div>
               {room.floor_plan_id !== null && <Badge tone="indigo">On a floor plan</Badge>}

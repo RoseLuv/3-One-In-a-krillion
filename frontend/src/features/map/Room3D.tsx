@@ -106,12 +106,12 @@ export function Room3D({ room, name, W, H, height, selected, live, onSelect }: P
       >
         <button
           onClick={() => onSelect(room.code)}
-          className={`rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap shadow ${
+          className={`rounded-chip px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${
             selected
-              ? "bg-amber-500 text-white"
+              ? "bg-magenta text-white"
               : live
-                ? "bg-emerald-600 text-white"
-                : "bg-white text-slate-800"
+                ? "bg-pink-on-dark text-plum-900"
+                : "border border-line bg-white text-ink"
           }`}
         >
           {name}

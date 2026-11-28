@@ -44,19 +44,19 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
       <section className="card space-y-3">
         <div>
           <h2 className="font-semibold">Floor plans (optional)</h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             One plan per floor, as PDF, PNG or JPG. Skip this to run the event as a room list.
           </p>
         </div>
 
         <ErrorNote error={plans.error ?? remove.error} />
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-line-soft">
           {plans.data?.map((plan) => (
             <li key={plan.id} className="flex items-center gap-2 py-2 text-sm">
               <span className="flex-1 font-medium">
                 Level {plan.level}
                 {plan.label && ` – ${plan.label}`}
-                <span className="ml-2 font-normal text-slate-500">
+                <span className="ml-2 font-normal text-muted">
                   {plan.image_w} × {plan.image_h}px
                 </span>
               </span>

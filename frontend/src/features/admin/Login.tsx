@@ -25,7 +25,7 @@ export function Login() {
           submit.mutate();
         }}
       >
-        <h1 className="text-xl font-bold">Organiser login</h1>
+        <h1 className="section-title">Organiser login</h1>
         <Field label="Email">
           <input
             className="input"

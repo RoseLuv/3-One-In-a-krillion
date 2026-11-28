@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import * as api from "../../api/admin";
 import { Loading } from "../../components/ui";
+import { AdminHeader } from "./AdminHeader";
 
 type AuthState = { status: "unknown" } | { status: "out" } | { status: "in"; email: string };
 
@@ -66,23 +67,9 @@ export function RequireAuth() {
   }
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2 text-sm">
-          <Link to="/admin" className="font-bold">
-            Organiser
-          </Link>
-          <Link to="/" className="text-slate-600 hover:underline">
-            Public site
-          </Link>
-          <span className="ml-auto text-slate-500">{state.email}</span>
-          <button className="btn-secondary" onClick={() => void logout()}>
-            Log out
-          </button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl p-4">
-        <Outlet />
-      </main>
+      <AdminHeader email={state.email} onLogout={() => void logout()} />
+      {/* Each page sets its own padding: the wizard needs a full-height sidebar. */}
+      <Outlet />
     </>
   );
 }

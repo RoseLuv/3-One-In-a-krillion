@@ -33,18 +33,21 @@ function claim(key: string): boolean {
   return true;
 }
 
-function announce(session: UpcomingSession) {
+/** `clockOffset` is how far the server's clock is ahead of this device's. */
+function announce(session: UpcomingSession, clockOffset: number) {
   // The start time is part of the key, so a rescheduled session notifies again.
   const key = `${session.id}:${session.starts_at}`;
   if (!claim(key)) return;
 
   const where = session.location_text || "Room not yet assigned";
   const title = session.title;
-  const body = `${formatTime(session.starts_at, session.timezone)} · ${where}`;
+  const startLabel = formatTime(session.starts_at, session.timezone);
+  const body = `${startLabel} · ${where}`;
   const href = session.room_code
     ? `/e/${session.event_slug}/rooms/${encodeURIComponent(session.room_code)}`
     : undefined;
-  pushToast({ id: key, title, body, href });
+  const startsAt = Date.parse(session.starts_at) - clockOffset;
+  pushToast({ id: key, title, body: where, startsAt, startLabel, href });
 
   if (notificationsSupported() && Notification.permission === "granted") {
     try {
@@ -87,9 +90,11 @@ export function useUpcomingNotifier() {
       const due =
         new Date(session.starts_at).getTime() - data.notify_minutes_before * 60_000;
       const delay = due - (Date.now() + clockOffset);
-      if (delay <= 0) announce(session);
+      if (delay <= 0) announce(session, clockOffset);
       // Anything later is picked up by the next poll.
-      else if (delay <= POLL_MS) timers.push(window.setTimeout(() => announce(session), delay));
+      else if (delay <= POLL_MS) {
+        timers.push(window.setTimeout(() => announce(session, clockOffset), delay));
+      }
     }
     return () => timers.forEach(window.clearTimeout);
   }, [data, dataUpdatedAt]);

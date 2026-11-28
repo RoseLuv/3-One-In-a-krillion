@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <p role="status" className="animate-pulse py-6 text-center text-sm text-slate-500">
+    <p role="status" className="animate-pulse py-6 text-center text-sm text-muted">
       {label}
     </p>
   );
@@ -11,7 +11,10 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
 export function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+    <p
+      role="alert"
+      className="rounded-control border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+    >
       {error instanceof Error ? error.message : String(error)}
     </p>
   );
@@ -19,7 +22,7 @@ export function ErrorNote({ error }: { error: unknown }) {
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+    <div className="rounded-card border border-dashed border-line bg-white p-6 text-center text-sm text-muted">
       {children}
     </div>
   );
@@ -38,19 +41,20 @@ export function Field({
 }) {
   return (
     <label className={`block text-sm ${className}`}>
-      <span className="mb-1 block font-medium text-slate-700">{label}</span>
+      <span className="mb-1 block font-medium">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
   );
 }
 
 const TONES = {
-  slate: "bg-slate-100 text-slate-700",
-  green: "bg-emerald-100 text-emerald-800",
-  amber: "bg-amber-100 text-amber-900",
+  slate: "border border-line bg-white text-muted",
+  green: "bg-violet-tint text-violet-700",
+  amber: "bg-magenta-tint text-magenta-700",
   red: "bg-red-100 text-red-800",
-  indigo: "bg-indigo-100 text-indigo-800",
+  indigo: "bg-violet-tint text-violet-700",
+  live: "bg-magenta text-white",
 };
 
 export function Badge({
@@ -61,7 +65,9 @@ export function Badge({
   children: ReactNode;
 }) {
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>
+    <span
+      className={`inline-block rounded-chip px-1.5 py-0.5 text-[10px] font-bold tracking-[0.08em] uppercase ${TONES[tone]}`}
+    >
       {children}
     </span>
   );
@@ -70,7 +76,7 @@ export function Badge({
 export function Warnings({ items }: { items: string[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+    <div className="rounded-control border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
       <p className="font-medium">Warnings</p>
       <ul className="mt-1 list-disc pl-5">
         {items.map((warning, index) => (

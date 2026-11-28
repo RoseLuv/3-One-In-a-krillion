@@ -26,9 +26,9 @@ export function AdminEventList() {
   });
 
   return (
-    <div className="grid items-start gap-6 md:grid-cols-[1fr_20rem]">
+    <main className="mx-auto grid max-w-6xl items-start gap-6 px-8 py-7 max-sm:px-4 md:grid-cols-[1fr_20rem]">
       <section className="space-y-3">
-        <h1 className="text-2xl font-bold">Your events</h1>
+        <h1 className="screen-title">Your events</h1>
         {events.isPending && <Loading />}
         <ErrorNote error={events.error} />
         {events.data?.length === 0 && <EmptyState>Create your first event.</EmptyState>}
@@ -36,11 +36,11 @@ export function AdminEventList() {
           <Link
             key={event.id}
             to={`/admin/events/${event.id}`}
-            className="card flex items-center gap-3 hover:border-indigo-300"
+            className="card flex items-center gap-3 hover:border-violet-line"
           >
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{event.name}</p>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted">
                 {formatDateRange(event.starts_on, event.ends_on) || event.timezone}
               </p>
             </div>
@@ -58,7 +58,7 @@ export function AdminEventList() {
           create.mutate();
         }}
       >
-        <h2 className="font-semibold">New event</h2>
+        <h2 className="section-title">New event</h2>
         <Field label="Name">
           <input
             className="input"
@@ -76,6 +76,6 @@ export function AdminEventList() {
           Create event
         </button>
       </form>
-    </div>
+    </main>
   );
 }

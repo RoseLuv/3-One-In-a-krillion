@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type MouseEvent } from "react";
 import { adminRequest } from "../../api/admin";
 import type { AdminFloorPlan, AdminRoom, Point } from "../../api/types";
+import { AlertIcon } from "../../components/icons";
 import { ErrorNote, Field, Loading } from "../../components/ui";
 import { polygonPath } from "../map/geometry";
 import { ROOM_CODE_HINT, ROOM_CODE_PATTERN } from "./RoomsEditor";
@@ -258,7 +259,7 @@ export function FloorPlanTagger({
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-white p-2">
           {(
             [
               ["select", "Select / edit"],
@@ -269,7 +270,7 @@ export function FloorPlanTagger({
             <button
               key={value}
               aria-pressed={mode === value}
-              className={mode === value ? "btn-primary" : "btn-secondary"}
+              className={mode === value ? "btn-dark" : "btn-outline"}
               onClick={() => chooseMode(value)}
             >
               {label}
@@ -287,14 +288,14 @@ export function FloorPlanTagger({
             />
           </label>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           {mode === "rect" && "Drag to draw a room."}
           {mode === "polygon" &&
             "Click each corner. Double-click, press Enter or click the first corner to close. Esc cancels."}
           {mode === "select" && "Click a room to edit it. Drag its corner points to move them."}
         </p>
 
-        <div className="max-h-[70vh] overflow-auto rounded-xl border border-slate-300 bg-white">
+        <div className="max-h-[70vh] overflow-auto rounded-card border border-line bg-[#fbf7fa]">
           <svg
             ref={measure}
             viewBox={`0 0 ${W} ${H}`}
@@ -316,13 +317,14 @@ export function FloorPlanTagger({
             {tags.map((tag) => {
               const active = tag.key === selectedKey;
               const invalid = problemWith(tag, tags) !== null;
-              const color = active ? "#f59e0b" : invalid ? "#dc2626" : "#4f46e5";
+              const color = invalid && !active ? "#dc2626" : "#c8137a";
               return (
                 <g key={tag.key} className={mode === "select" ? "" : "pointer-events-none"}>
                   <path
                     d={polygonPath(tag.outline, W, H)}
                     fill={color}
-                    fillOpacity={active ? 0.3 : 0.18}
+                    fillOpacity={active ? 0.22 : 0.08}
+                    strokeDasharray={active ? undefined : "6 4"}
                     stroke={color}
                     strokeWidth={2}
                     vectorEffect="non-scaling-stroke"
@@ -332,14 +334,20 @@ export function FloorPlanTagger({
                       setSelectedKey(tag.key);
                     }}
                   />
+                  {/* Monospace, so the background width can follow the code's length. */}
+                  <rect
+                    x={tag.outline[0][0] * W + 2 * unit}
+                    y={tag.outline[0][1] * H + 2 * unit}
+                    width={((tag.code || "?").length * 8 + 8) * unit}
+                    height={18 * unit}
+                    rx={4 * unit}
+                    className="pointer-events-none fill-magenta-tint"
+                  />
                   <text
-                    x={tag.outline[0][0] * W + 4 * unit}
-                    y={tag.outline[0][1] * H + 14 * unit}
+                    x={tag.outline[0][0] * W + 6 * unit}
+                    y={tag.outline[0][1] * H + 15 * unit}
                     fontSize={13 * unit}
-                    stroke="white"
-                    strokeWidth={3 * unit}
-                    paintOrder="stroke"
-                    className="pointer-events-none font-bold"
+                    className="pointer-events-none fill-magenta-700 font-mono font-bold"
                   >
                     {tag.code || "?"}
                   </text>
@@ -349,13 +357,14 @@ export function FloorPlanTagger({
 
             {mode === "select" &&
               selected?.outline.map(([x, y], index) => (
-                <circle
+                <rect
                   key={index}
-                  cx={x * W}
-                  cy={y * H}
-                  r={7 * unit}
+                  x={x * W - 6 * unit}
+                  y={y * H - 6 * unit}
+                  width={12 * unit}
+                  height={12 * unit}
                   fill="white"
-                  stroke="#f59e0b"
+                  stroke="#c8137a"
                   strokeWidth={3 * unit}
                   className="cursor-move touch-none"
                   onPointerDown={(e) => {
@@ -372,9 +381,9 @@ export function FloorPlanTagger({
                 y={Math.min(draft.start[1], draft.end[1]) * H}
                 width={Math.abs(draft.end[0] - draft.start[0]) * W}
                 height={Math.abs(draft.end[1] - draft.start[1]) * H}
-                fill="#f59e0b"
+                fill="#c8137a"
                 fillOpacity={0.2}
-                stroke="#f59e0b"
+                stroke="#c8137a"
                 strokeWidth={2 * unit}
               />
             )}
@@ -385,11 +394,11 @@ export function FloorPlanTagger({
                     .map(([x, y]) => `${x * W},${y * H}`)
                     .join(" ")}
                   fill="none"
-                  stroke="#f59e0b"
+                  stroke="#c8137a"
                   strokeWidth={2 * unit}
                 />
                 {draft.points.map(([x, y], i) => (
-                  <circle key={i} cx={x * W} cy={y * H} r={4 * unit} fill="#f59e0b" />
+                  <circle key={i} cx={x * W} cy={y * H} r={4 * unit} fill="#c8137a" />
                 ))}
               </g>
             )}
@@ -400,13 +409,13 @@ export function FloorPlanTagger({
       <aside className="space-y-3">
         <div className="card space-y-2">
           <h3 className="font-semibold">Tagged rooms ({tags.length})</h3>
-          {tags.length === 0 && <p className="text-sm text-slate-500">Draw your first room.</p>}
+          {tags.length === 0 && <p className="text-sm text-muted">Draw your first room.</p>}
           <ul className="max-h-48 overflow-y-auto">
             {tags.map((tag) => (
               <li key={tag.key}>
                 <button
-                  className={`w-full rounded-md px-2 py-1 text-left text-sm ${
-                    tag.key === selectedKey ? "bg-amber-100" : "hover:bg-slate-100"
+                  className={`min-h-11 w-full rounded-chip px-2 py-1 text-left text-sm ${
+                    tag.key === selectedKey ? "bg-magenta-tint text-magenta-700" : "hover:bg-ground"
                   }`}
                   onClick={() => {
                     setMode("select");
@@ -414,8 +423,13 @@ export function FloorPlanTagger({
                     setSelectedKey(tag.key);
                   }}
                 >
-                  <strong>{tag.code || "(no ID)"}</strong> {tag.name}
-                  {problemWith(tag, tags) && <span className="text-red-600"> ⚠</span>}
+                  <strong className="font-mono">{tag.code || "(no ID)"}</strong> {tag.name}
+                  {problemWith(tag, tags) && (
+                    <>
+                      <AlertIcon className="ml-1 inline size-4 text-red-600" />
+                      <span className="sr-only">has a problem</span>
+                    </>
+                  )}
                 </button>
               </li>
             ))}
@@ -455,7 +469,7 @@ export function FloorPlanTagger({
               <input
                 key={selected.key}
                 autoFocus
-                className="input"
+                className="input border-magenta font-mono font-semibold"
                 value={selected.code}
                 onChange={(e) => updateTag(selected.key, { code: e.target.value })}
               />
@@ -494,7 +508,7 @@ export function FloorPlanTagger({
             >
               Delete this outline
             </button>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted">
               On save, a removed room that has sessions or favorites stays in the room list.
               Otherwise it is deleted.
             </p>

@@ -1,0 +1,122 @@
+import { Html, useCursor } from "@react-three/drei";
+import type { ThreeEvent } from "@react-three/fiber";
+import { useMemo, useState } from "react";
+import * as THREE from "three";
+import type { MapRoom, Point } from "../../api/types";
+import { MAP_COLORS } from "./geometry";
+
+const SLAB_HEIGHT = 0.08;
+const WALL_THICKNESS = 0.05;
+
+/** A vertical box along the segment a→b, in world units. */
+export function WallSegment({
+  a,
+  b,
+  base,
+  height,
+  thickness,
+  color,
+  opacity,
+}: {
+  a: Point;
+  b: Point;
+  base: number;
+  height: number;
+  thickness: number;
+  color: string;
+  opacity: number;
+}) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  return (
+    <mesh
+      position={[(a[0] + b[0]) / 2, base + height / 2, (a[1] + b[1]) / 2]}
+      rotation-y={-Math.atan2(dz, dx)}
+    >
+      <boxGeometry args={[Math.hypot(dx, dz), height, thickness]} />
+      <meshStandardMaterial color={color} transparent opacity={opacity} depthWrite={false} />
+    </mesh>
+  );
+}
+
+interface Props {
+  room: MapRoom;
+  name: string;
+  /** World size of the plan. */
+  W: number;
+  H: number;
+  height: number;
+  selected: boolean;
+  live: boolean;
+  onSelect: (code: string) => void;
+}
+
+export function Room3D({ room, name, W, H, height, selected, live, onSelect }: Props) {
+  const [hovered, setHovered] = useState(false);
+  useCursor(hovered);
+
+  // polygon normalized 0..1 → world units
+  const shape = useMemo(() => {
+    const s = new THREE.Shape();
+    room.polygon.forEach(([x, y], i) =>
+      i ? s.lineTo(x * W, -y * H) : s.moveTo(x * W, -y * H),
+    );
+    s.closePath();
+    return s;
+  }, [room.polygon, W, H]);
+
+  const corners: Point[] = room.polygon.map(([x, y]) => [x * W, y * H]);
+  const color = selected ? MAP_COLORS.selected : live ? MAP_COLORS.live : MAP_COLORS.idle3d;
+  const [anchorX, anchorY] = room.label_anchor;
+
+  return (
+    <>
+      <group
+        onClick={(event: ThreeEvent<MouseEvent>) => {
+          event.stopPropagation();
+          if (event.delta <= 5) onSelect(room.code); // ignore orbit drags
+        }}
+        onPointerOver={(event: ThreeEvent<PointerEvent>) => {
+          event.stopPropagation();
+          setHovered(true);
+        }}
+        onPointerOut={() => setHovered(false)}
+      >
+        <mesh rotation-x={-Math.PI / 2}>
+          <extrudeGeometry args={[shape, { depth: SLAB_HEIGHT, bevelEnabled: false }]} />
+          <meshStandardMaterial color={color} transparent opacity={hovered ? 0.85 : 0.65} />
+        </mesh>
+        {corners.map((corner, i) => (
+          <WallSegment
+            key={i}
+            a={corner}
+            b={corners[(i + 1) % corners.length]}
+            base={SLAB_HEIGHT}
+            height={height}
+            thickness={WALL_THICKNESS}
+            color={color}
+            opacity={0.4}
+          />
+        ))}
+      </group>
+      <Html
+        position={[anchorX * W, SLAB_HEIGHT + height + 0.3, anchorY * H]}
+        center
+        zIndexRange={[10, 0]}
+      >
+        <button
+          onClick={() => onSelect(room.code)}
+          className={`rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap shadow ${
+            selected
+              ? "bg-amber-500 text-white"
+              : live
+                ? "bg-emerald-600 text-white"
+                : "bg-white text-slate-800"
+          }`}
+        >
+          {name}
+        </button>
+      </Html>
+    </>
+  );
+}

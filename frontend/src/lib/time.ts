@@ -1,0 +1,107 @@
+// All times are shown in the event's IANA time zone, never the browser's.
+
+const cache = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(
+  locale: string | undefined,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = JSON.stringify([locale, options]);
+  let result = cache.get(key);
+  if (!result) {
+    result = new Intl.DateTimeFormat(locale, options);
+    cache.set(key, result);
+  }
+  return result;
+}
+
+function parts(value: string | Date, timeZone: string) {
+  const result: Record<string, string> = {};
+  formatter("en-US", {
+    timeZone,
+    calendar: "gregory",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  })
+    .formatToParts(new Date(value))
+    .forEach((part) => {
+      result[part.type] = part.value;
+    });
+  return result;
+}
+
+/** Calendar day in the event's zone, as YYYY-MM-DD. */
+export function dayKey(value: string | Date, timeZone: string): string {
+  const p = parts(value, timeZone);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+export function minutesIntoDay(value: string | Date, timeZone: string): number {
+  const p = parts(value, timeZone);
+  return Number(p.hour) * 60 + Number(p.minute);
+}
+
+export function formatTime(value: string | Date, timeZone: string): string {
+  return formatter(undefined, {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(value));
+}
+
+/** Format a plain calendar date (YYYY-MM-DD) without shifting it between zones. */
+export function formatDay(day: string): string {
+  return formatter(undefined, {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date(`${day}T12:00:00Z`));
+}
+
+export function formatDateRange(start: string | null, end: string | null): string {
+  if (!start) return "";
+  if (!end || end === start) return formatDay(start);
+  return `${formatDay(start)} – ${formatDay(end)}`;
+}
+
+export function formatTimeRange(start: string, end: string | null, timeZone: string): string {
+  if (!end) return `${formatTime(start, timeZone)} (end time TBA)`;
+  const endDay = dayKey(end, timeZone);
+  const suffix = endDay === dayKey(start, timeZone) ? "" : ` (${formatDay(endDay)})`;
+  return `${formatTime(start, timeZone)}–${formatTime(end, timeZone)}${suffix}`;
+}
+
+interface Timed {
+  starts_at: string;
+  ends_at: string | null;
+}
+
+/** A session with no end time is never claimed to be live, because we do not know. */
+export function isLive(session: Timed, now: Date): boolean {
+  if (!session.ends_at) return false;
+  return new Date(session.starts_at) <= now && now < new Date(session.ends_at);
+}
+
+export function isPast(session: Timed, now: Date): boolean {
+  return new Date(session.ends_at ?? session.starts_at) < now;
+}
+
+export function groupByDay<T extends { starts_at: string }>(
+  items: T[],
+  timeZone: string,
+): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = dayKey(item.starts_at, timeZone);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return [...groups].sort(([a], [b]) => a.localeCompare(b));
+}

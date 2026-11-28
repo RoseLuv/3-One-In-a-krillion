@@ -1,0 +1,56 @@
+# Local development stack. Do not use these credentials or secrets in production.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: events
+      POSTGRES_PASSWORD: events
+      POSTGRES_DB: events
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U events"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://events:events@postgres:5432/events
+      JWT_SECRET: dev-only-secret-change-me-before-deploying
+      COOKIE_SECURE: "false"
+      PUBLIC_BASE_URL: http://localhost:5173
+      STORAGE_DIR: /data/files
+      # Leave empty until an adapter exists. AI jobs then fail with ai_not_configured.
+      AI_PROVIDER: ""
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - files:/data/files
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: node:22
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - node_modules:/app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  files:
+  node_modules:

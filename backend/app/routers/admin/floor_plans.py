@@ -1,11 +1,14 @@
-from typing import Annotated
+import asyncio
+from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Response, UploadFile
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.envelope import Attachment
 from app.ai.jobs import create_job, run_job
+from app.ai.outputs import DetectRoomsOutput
 from app.config import get_settings
 from app.deps import CurrentManager, Db, OwnedEvent, OwnedPlan
 from app.models import AIJob, FloorPlan, Room, Session
@@ -25,6 +28,7 @@ from app.services import geometry
 from app.services import rooms as room_service
 from app.services.linking import auto_link_sessions
 from app.services.pdf import DocumentError, detect_kind, render_floor_plan
+from app.services.plan_vectorize import vectorize
 from app.services.storage import get_storage, new_key
 from app.services.uploads import read_upload
 
@@ -285,3 +289,82 @@ async def build_model(
     await db.commit()
     background.add_task(run_job, job.id)
     return job_out(job)
+
+
+# Let the AI do it: draw the floor and find its rooms
+
+
+class AnalyzeIn(BaseModel):
+    draw: bool = True  # trace walls and columns into the floor drawing (replaces it)
+    rooms: bool = True  # propose rooms for the manager to review
+
+
+class ProposedRoom(BaseModel):
+    code: str
+    name: str
+    outline: list[list[float]]
+    confidence: float
+
+
+class AnalyzeOut(BaseModel):
+    drawing: dict[str, Any] | None
+    rooms: list[ProposedRoom]
+    warnings: list[str]
+    job_id: int | None
+
+
+@router.post("/floor-plans/{plan_id}/analyze", response_model=AnalyzeOut)
+async def analyze_plan(
+    body: AnalyzeIn, plan: OwnedPlan, db: Db, manager: CurrentManager
+) -> AnalyzeOut:
+    """Draw the floor from the uploaded plan and propose its rooms.
+
+    The drawing is traced from the plan's own lines and saved, so it can be edited in the
+    Floor drawing step. Rooms are only proposed: nothing is tagged until the manager saves.
+    """
+    room_service.ensure_not_building(plan)
+    warnings: list[str] = []
+    drawing = None
+    if body.draw:
+        png = await get_storage().load(plan.image_key)
+        traced = await asyncio.to_thread(vectorize, png)
+        drawing = Drawing.model_validate(traced).model_dump(mode="json")
+        plan.drawing = drawing
+        await db.commit()
+        if not traced["walls"]:
+            warnings.append("No walls could be traced from this plan. Draw them by hand.")
+
+    proposed: list[ProposedRoom] = []
+    job_id = None
+    if body.rooms:
+        codes = await db.scalars(select(Room.code).where(Room.event_id == plan.event_id))
+        job = await create_job(
+            db,
+            task="detect_rooms",
+            event_id=plan.event_id,
+            manager_id=manager.id,
+            inputs={
+                "floor_plan": {"level": plan.level, "image_w": plan.image_w, "image_h": plan.image_h},
+                "existing_codes": list(codes),
+            },
+            attachments=[Attachment(kind="image", media_type="image/png", storage_key=plan.image_key)],
+        )
+        await db.commit()
+        job_id = job.id
+        await run_job(job.id)  # the manager waits: this is the step they asked for
+        await db.refresh(job)
+        if job.status != "succeeded":
+            raise HTTPException(502, f"The AI could not find rooms on this plan: {job.error_detail}")
+        output = DetectRoomsOutput.model_validate(job.output)
+        warnings += output.warnings
+        for room in output.rooms:
+            x0, y0, x1, y1 = (v / 1000 for v in room.box)
+            proposed.append(
+                ProposedRoom(
+                    code=room.code or "ROOM",
+                    name=room.name,
+                    outline=[[x0, y0], [x1, y0], [x1, y1], [x0, y1]],
+                    confidence=room.confidence,
+                )
+            )
+    return AnalyzeOut(drawing=drawing, rooms=proposed, warnings=warnings, job_id=job_id)

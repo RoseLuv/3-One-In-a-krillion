@@ -137,8 +137,24 @@ class SuggestLayoutOutput(StrictModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+# detect_rooms
+
+
+class DetectedRoom(StrictModel):
+    name: str
+    code: str | None = None
+    box: Annotated[list[float], Field(min_length=4, max_length=4)]  # x0, y0, x1, y1 in 0..1000
+    confidence: float = 0.5
+
+
+class DetectRoomsOutput(StrictModel):
+    rooms: list[DetectedRoom]
+    warnings: list[str] = Field(default_factory=list)
+
+
 OUTPUT_MODELS: dict[str, type[StrictModel]] = {
     "extract_event_details": ExtractEventOutput,
     "build_venue_model": BuildVenueOutput,
     "suggest_room_layout": SuggestLayoutOutput,
+    "detect_rooms": DetectRoomsOutput,
 }

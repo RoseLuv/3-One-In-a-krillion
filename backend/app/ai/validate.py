@@ -1,5 +1,7 @@
 """Checks beyond the schema. Bad parts are rejected or trimmed, never repaired by guessing."""
 
+import re
+import unicodedata
 from datetime import date
 from typing import Any
 
@@ -11,6 +13,8 @@ from app.services.layout import RoomFrame, check_layout
 
 from .outputs import (
     BuildVenueOutput,
+    DetectedRoom,
+    DetectRoomsOutput,
     SuggestLayoutOutput,
     BuiltRoom,
     ExtractEventOutput,
@@ -218,3 +222,47 @@ def validate_layout(output: SuggestLayoutOutput, inputs: dict[str, Any]) -> Sugg
     if not keep:
         raise OutputRejected("The suggestion contained nothing that fits the room.")
     return output.model_copy(update={"items": keep, "warnings": warnings})
+
+
+_CODE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$")
+
+
+def _code_from(text: str) -> str:
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    code = re.sub(r"[^A-Za-z0-9]+", "-", ascii_text).strip("-").upper()[:30]
+    return code or "ROOM"
+
+
+def validate_detected_rooms(output: DetectRoomsOutput, inputs: dict[str, Any]) -> DetectRoomsOutput:
+    """Keep rooms with a name and a sensible box. Codes are made valid and unique; boxes
+    are only clamped to the image, never moved or resized."""
+    warnings = list(output.warnings)
+    taken = {c.lower() for c in inputs.get("existing_codes", [])}
+    kept: list[DetectedRoom] = []
+    for room in output.rooms:
+        name = room.name.strip()[:200]
+        if not name:
+            warnings.append("Dropped a room without a name.")
+            continue
+        x0, y0, x1, y1 = (max(0.0, min(1000.0, float(v))) for v in room.box)
+        x0, x1 = sorted((x0, x1))
+        y0, y1 = sorted((y0, y1))
+        if x1 - x0 < 5 or y1 - y0 < 5:
+            warnings.append(f"Dropped '{name}': its outline is too small.")
+            continue
+        if (x1 - x0) * (y1 - y0) > 0.6 * 1000 * 1000:
+            warnings.append(f"Dropped '{name}': its outline covers most of the plan.")
+            continue
+        code = (room.code or "").strip()
+        if not _CODE_OK.match(code):
+            code = _code_from(code or name)
+        base, n = code, 2
+        while code.lower() in taken:
+            code = f"{base[:36]}-{n}"
+            n += 1
+        taken.add(code.lower())
+        confidence = room.confidence if 0 <= room.confidence <= 1 else 0.5
+        kept.append(DetectedRoom(name=name, code=code, box=[x0, y0, x1, y1], confidence=confidence))
+    if not kept:
+        raise OutputRejected("No rooms with a readable name were found on this plan.")
+    return output.model_copy(update={"rooms": kept, "warnings": warnings})

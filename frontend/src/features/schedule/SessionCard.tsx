@@ -1,11 +1,16 @@
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Room, Session } from "../../api/types";
+import { CalendarIcon } from "../../components/icons";
 import { Badge } from "../../components/ui";
-import { dayKey, formatDay, formatTime, isLive, isPast } from "../../lib/time";
+import { dayKey, formatShortDay, formatTime, isLive, isPast } from "../../lib/time";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { useFavorites } from "../favorites/useFavorites";
 import { googleCalendarUrl, sessionIcsUrl } from "./calendarLinks";
 import { roomPath, useEventData } from "./eventData";
+
+/** How close a start must be before the card counts down to it. */
+const SOON_MIN = 60;
 
 export function RoomChip({ room }: { room: Room }) {
   const { event } = useEventData();
@@ -41,13 +46,49 @@ export function CalendarLinks({ session, room }: { session: Session; room: Room 
   );
 }
 
-export function SessionCard({ session, now }: { session: Session; now: Date }) {
+/** A session title that opens its details when tapped, so cards stay compact. */
+export function ExpandableTitle({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <h3 className="text-[15px] leading-[1.3] font-semibold">
+        <button
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="relative text-left after:absolute after:inset-x-0 after:-inset-y-2"
+        >
+          {title}
+        </button>
+      </h3>
+      {open && <div className="space-y-1.5 pt-1">{children}</div>}
+    </>
+  );
+}
+
+/**
+ * "schedule" has chips and a heart. "favorite" is the My favorites row: plain room
+ * text and a button that downloads this session's calendar file.
+ */
+export function SessionCard({
+  session,
+  now,
+  variant = "schedule",
+}: {
+  session: Session;
+  now: Date;
+  variant?: "schedule" | "favorite";
+}) {
   const { event, rooms } = useEventData();
-  const { roomIds } = useFavorites();
+  const { sessionIds } = useFavorites();
   const room = rooms.find((r) => r.id === session.room_id);
   const live = isLive(session, now);
+  const minutesAway = Math.ceil((Date.parse(session.starts_at) - now.getTime()) / 60_000);
+  const soon = variant === "favorite" && minutesAway > 0 && minutesAway <= SOON_MIN;
   const endDay = session.ends_at ? dayKey(session.ends_at, event.timezone) : null;
   const endsLaterDay = endDay !== null && endDay !== dayKey(session.starts_at, event.timezone);
+  const roomText = room
+    ? `${room.code} · ${room.name}`
+    : session.room_label_raw || "Room to be announced";
 
   return (
     <article
@@ -63,7 +104,7 @@ export function SessionCard({ session, now }: { session: Session; now: Date }) {
           <time dateTime={session.ends_at} className="block text-[13px] text-muted">
             {formatTime(session.ends_at, event.timezone)}
             {endsLaterDay && (
-              <span className="block text-[11px]">ends {formatDay(endDay)}</span>
+              <span className="block text-[11px]">{formatShortDay(endDay)}</span>
             )}
           </time>
         ) : (
@@ -73,33 +114,53 @@ export function SessionCard({ session, now }: { session: Session; now: Date }) {
 
       <div className="min-w-0 flex-1 space-y-1.5">
         {live && <Badge tone="live">Live now</Badge>}
-        <h3 className="text-[15px] leading-[1.3] font-semibold">{session.title}</h3>
+        {soon && <Badge tone="amber">In {minutesAway} min</Badge>}
+        <ExpandableTitle title={session.title}>
+          {session.description && (
+            <p className="text-[13px] leading-normal whitespace-pre-line">
+              {session.description}
+            </p>
+          )}
+          <CalendarLinks session={session} room={room} />
+          {variant === "favorite" &&
+            (sessionIds.has(session.id) ? (
+              <p className="flex items-center gap-1 text-xs text-muted">
+                <FavoriteButton target={{ session_id: session.id }} name={session.title} />
+                Saved session
+              </p>
+            ) : (
+              <p className="text-xs text-muted">Included because you follow this room.</p>
+            ))}
+        </ExpandableTitle>
         {session.speakers.length > 0 && (
           <p className="text-[12.5px] text-muted">{session.speakers.join(", ")}</p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          {room ? (
-            <RoomChip room={room} />
-          ) : (
-            <span className="chip border border-line text-muted">
-              {session.room_label_raw || "Room to be announced"}
-            </span>
-          )}
-          {session.track && <span className="chip chip-track">{session.track}</span>}
-          {room && roomIds.has(room.id) && (
-            <span className="text-xs text-muted">Followed room</span>
-          )}
-        </div>
-        {session.description && (
-          <details className="text-[13px] leading-normal">
-            <summary className="py-1 text-muted">Details</summary>
-            <p className="whitespace-pre-line">{session.description}</p>
-          </details>
+        {variant === "favorite" ? (
+          <p className="text-[12.5px] text-muted">{roomText}</p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {room ? (
+              <RoomChip room={room} />
+            ) : (
+              <span className="chip border border-line text-muted">{roomText}</span>
+            )}
+            {session.track && <span className="chip chip-track">{session.track}</span>}
+          </div>
         )}
-        <CalendarLinks session={session} room={room} />
       </div>
 
-      <FavoriteButton target={{ session_id: session.id }} name={session.title} />
+      {variant === "favorite" ? (
+        <a
+          href={sessionIcsUrl(session.id)}
+          download
+          aria-label={`Add to calendar: ${session.title}`}
+          className="flex size-11 shrink-0 items-center justify-center rounded-control bg-violet-tint text-violet-700"
+        >
+          <CalendarIcon />
+        </a>
+      ) : (
+        <FavoriteButton target={{ session_id: session.id }} name={session.title} />
+      )}
     </article>
   );
 }

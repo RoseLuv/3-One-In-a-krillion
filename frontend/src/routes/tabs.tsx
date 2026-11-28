@@ -19,7 +19,11 @@ export function MapTab() {
     return <Navigate to={`/e/${event.slug}/rooms`} replace />;
   }
   if (!plans.data) {
-    return plans.error ? <ErrorNote error={plans.error} /> : <Loading label="Loading map…" />;
+    return (
+      <div className="p-4">
+        {plans.error ? <ErrorNote error={plans.error} /> : <Loading label="Loading map…" />}
+      </div>
+    );
   }
   return <MapView plans={plans.data} />;
 }

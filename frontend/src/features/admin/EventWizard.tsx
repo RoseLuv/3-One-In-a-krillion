@@ -10,6 +10,7 @@ import { PublishStep } from "./PublishStep";
 import { ReviewSchedule } from "./ReviewSchedule";
 import { SessionsEditor } from "./SessionsEditor";
 import { Stepper, STEPS, type Step } from "./Stepper";
+import { stepText } from "./stepText";
 import { TagStep } from "./TagStep";
 import { mayDiscard, unsaved } from "./unsaved";
 
@@ -40,7 +41,8 @@ export function EventWizard() {
     setDirty(false);
     setParams({ step: next });
   };
-  const title = STEPS.find(([key]) => key === step)![1];
+  const stepNumber = STEPS.findIndex(([key]) => key === step) + 1;
+  const { title, intro } = stepText(step, event.data.is_published);
 
   return (
     // The sidebar moves above the content on narrow screens.
@@ -49,9 +51,12 @@ export function EventWizard() {
         <Stepper event={event.data} step={step} onSelect={goTo} />
       </aside>
       <main className="w-full max-w-6xl space-y-4 px-8 py-7 max-sm:px-4">
-        <header>
-          <p className="eyebrow">{event.data.name}</p>
+        <header className="max-w-2xl space-y-1">
+          <p className="text-xs font-semibold text-magenta-700">
+            Step {stepNumber} of {STEPS.length}
+          </p>
           <h1 className="screen-title">{title}</h1>
+          <p className="text-[13px] text-muted">{intro}</p>
         </header>
 
         {step === "details" && (
@@ -63,9 +68,23 @@ export function EventWizard() {
           </div>
         )}
         {step === "floor-plans" && <FloorPlanStep eventId={id} />}
-        {step === "tag" && <TagStep eventId={id} dirty={dirty} onDirtyChange={setDirty} />}
+        {step === "tag" && (
+          <TagStep
+            eventId={id}
+            dirty={dirty}
+            onDirtyChange={setDirty}
+            onAddFloor={() => goTo("floor-plans")}
+            onBuild={() => goTo("build")}
+          />
+        )}
         {step === "build" && <BuildStep eventId={id} />}
-        {step === "review" && <ReviewSchedule eventId={id} />}
+        {step === "review" && (
+          <ReviewSchedule
+            event={event.data}
+            onBackToTagging={() => goTo("tag")}
+            onContinue={() => goTo("publish")}
+          />
+        )}
         {step === "publish" && <PublishStep event={event.data} />}
       </main>
     </div>

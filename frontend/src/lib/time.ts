@@ -1,4 +1,6 @@
 // All times are shown in the event's IANA time zone, never the browser's.
+// The interface is in English, so dates are too, whatever the browser language.
+const LOCALE = "en-GB";
 
 const cache = new Map<string, Intl.DateTimeFormat>();
 
@@ -46,7 +48,7 @@ export function minutesIntoDay(value: string | Date, timeZone: string): number {
 }
 
 export function formatTime(value: string | Date, timeZone: string): string {
-  return formatter(undefined, {
+  return formatter(LOCALE, {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
@@ -56,7 +58,7 @@ export function formatTime(value: string | Date, timeZone: string): string {
 
 /** Format a plain calendar date (YYYY-MM-DD) without shifting it between zones. */
 export function formatDay(day: string): string {
-  return formatter(undefined, {
+  return formatter(LOCALE, {
     timeZone: "UTC",
     weekday: "long",
     day: "numeric",
@@ -110,8 +112,8 @@ export function groupByDay<T extends { starts_at: string }>(
 export function dayParts(day: string): { weekday: string; date: string } {
   const noon = new Date(`${day}T12:00:00Z`);
   return {
-    weekday: formatter(undefined, { timeZone: "UTC", weekday: "short" }).format(noon),
-    date: formatter(undefined, { timeZone: "UTC", day: "numeric" }).format(noon),
+    weekday: formatter(LOCALE, { timeZone: "UTC", weekday: "short" }).format(noon),
+    date: formatter(LOCALE, { timeZone: "UTC", day: "numeric", month: "short" }).format(noon),
   };
 }
 
@@ -121,4 +123,25 @@ export function zoneAbbreviation(value: string | Date, timeZone: string): string
     .formatToParts(new Date(value))
     .find((p) => p.type === "timeZoneName");
   return part?.value ?? timeZone;
+}
+
+/** A compact day such as "Thu 4 Dec", from a YYYY-MM-DD calendar date. */
+export function formatShortDay(day: string): string {
+  const { weekday, date } = dayParts(day);
+  return `${weekday} ${date}`;
+}
+
+/** A compact range such as "4-5 Dec 2026". */
+export function formatShortRange(start: string | null, end: string | null): string {
+  if (!start) return "";
+  const format = formatter(LOCALE, {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const noon = (day: string) => new Date(`${day}T12:00:00Z`);
+  return end && end !== start
+    ? format.formatRange(noon(start), noon(end))
+    : format.format(noon(start));
 }

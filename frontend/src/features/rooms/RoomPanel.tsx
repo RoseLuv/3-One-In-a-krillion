@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Room, Session } from "../../api/types";
-import { CloseIcon, PinIcon } from "../../components/icons";
-import { dayKey, formatDay, formatTimeRange, isLive } from "../../lib/time";
+import { ChevronRightIcon, PinIcon } from "../../components/icons";
+import { dayKey, formatShortDay, formatTimeRange, isLive } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { roomPath, useEventData } from "../schedule/eventData";
@@ -21,28 +21,31 @@ function Highlight({
 }) {
   const { event } = useEventData();
   const today = dayKey(now, event.timezone);
+  const heading = `text-[11px] font-bold uppercase ${
+    tone === "now" ? "text-magenta-700" : "text-violet-700"
+  }`;
   return (
     <div
-      className={`rounded-[14px] p-3 ${tone === "now" ? "bg-magenta-tint" : "bg-violet-tint"}`}
+      className={`space-y-2 rounded-[14px] p-3 ${
+        tone === "now" ? "bg-magenta-tint" : "bg-violet-tint"
+      }`}
     >
-      <p
-        className={`text-[11px] font-bold tracking-[0.08em] uppercase ${
-          tone === "now" ? "text-magenta-700" : "text-violet-700"
-        }`}
-      >
-        {label}
-      </p>
-      {sessions.length === 0 && <p className="mt-1 text-[13px] text-muted-2">{empty}</p>}
+      {sessions.length === 0 && (
+        <div>
+          <p className={heading}>{label}</p>
+          <p className="mt-1 text-[13px] text-muted-2">{empty}</p>
+        </div>
+      )}
       {sessions.map((s) => {
         const day = dayKey(s.starts_at, event.timezone);
         return (
-          <p key={s.id} className="mt-1 text-[13px] leading-snug">
-            <span className="block font-semibold">{s.title}</span>
-            <span className="text-muted-2">
-              {day !== today && `${formatDay(day)}, `}
+          <div key={s.id}>
+            <p className={heading}>
+              {label} · {day !== today && `${formatShortDay(day)} `}
               {formatTimeRange(s.starts_at, s.ends_at, event.timezone)}
-            </span>
-          </p>
+            </p>
+            <p className="mt-1 text-[13px] leading-snug font-semibold">{s.title}</p>
+          </div>
         );
       })}
     </div>
@@ -61,7 +64,14 @@ export function RoomPanel({ room, onClose }: { room: Room; onClose: () => void }
 
   return (
     <section aria-label={`Room ${room.name}`} className="space-y-3">
-      <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-line lg:hidden" />
+      {/* The drag handle closes the sheet. */}
+      <button
+        onClick={onClose}
+        aria-label="Close room panel"
+        className="mx-auto -mt-3 flex h-8 w-24 items-center justify-center"
+      >
+        <span className="h-1 w-10 rounded-full bg-[#cdb8cf]" />
+      </button>
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1 space-y-1.5">
           <span className="chip chip-room">{room.code}</span>
@@ -73,15 +83,8 @@ export function RoomPanel({ room, onClose }: { room: Room; onClose: () => void }
             </p>
           )}
         </div>
-        <button
-          onClick={onClose}
-          aria-label="Close room panel"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-ground"
-        >
-          <CloseIcon />
-        </button>
+        <FavoriteButton target={{ room_id: room.id }} name={room.name} variant="tile" />
       </header>
-      <FavoriteButton target={{ room_id: room.id }} name={room.name} variant="room" />
       <div className="grid grid-cols-2 gap-2">
         <Highlight
           label="Now"
@@ -98,8 +101,9 @@ export function RoomPanel({ room, onClose }: { room: Room; onClose: () => void }
           now={now}
         />
       </div>
-      <Link to={roomPath(event.slug, room.code)} className="btn-dark w-full">
+      <Link to={roomPath(event.slug, room.code)} className="btn-dark min-h-12 w-full">
         Full room schedule
+        <ChevronRightIcon className="size-4" />
       </Link>
     </section>
   );

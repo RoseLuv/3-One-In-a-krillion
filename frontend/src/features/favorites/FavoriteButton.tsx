@@ -7,10 +7,10 @@ interface Props {
   /** What is being favorited, for the accessible name. */
   name: string;
   /**
-   * "icon" is the 44px heart. The "room" variants are labelled buttons that follow
-   * a room; "room-on-plum" is for dark headers.
+   * "icon" is the bare 44px heart and "tile" the same on a filled circle.
+   * "room-on-plum" is the labelled follow button in the room page header.
    */
-  variant?: "icon" | "room" | "room-on-plum";
+  variant?: "icon" | "tile" | "room-on-plum";
 }
 
 export function FavoriteButton({ target, name, variant = "icon" }: Props) {
@@ -23,12 +23,12 @@ export function FavoriteButton({ target, name, variant = "icon" }: Props) {
     icon: `size-11 rounded-full ${
       active ? "text-magenta" : "text-muted hover:bg-magenta-tint"
     }`,
-    room: `min-h-11 rounded-control border px-4 text-sm font-semibold ${
+    tile: `size-11 rounded-full border ${
       active
         ? "border-magenta bg-magenta text-white"
-        : "border-line bg-white text-ink hover:border-magenta"
+        : "border-line bg-white text-muted hover:border-magenta"
     }`,
-    "room-on-plum": `min-h-11 rounded-control border px-4 text-sm font-semibold text-white ${
+    "room-on-plum": `min-h-12 w-full rounded-[14px] border px-4 text-sm font-semibold text-white ${
       active ? "border-magenta bg-magenta" : "border-plum-line hover:bg-plum-800"
     }`,
   };
@@ -39,7 +39,7 @@ export function FavoriteButton({ target, name, variant = "icon" }: Props) {
       aria-pressed={active}
       // A labelled button is named by its visible text.
       aria-label={
-        variant === "icon"
+        variant !== "room-on-plum"
           ? `${active ? "Remove from" : "Add to"} favorites: ${name}`
           : undefined
       }
@@ -52,7 +52,7 @@ export function FavoriteButton({ target, name, variant = "icon" }: Props) {
       className={`inline-flex shrink-0 items-center justify-center gap-2 transition disabled:opacity-50 ${styles[variant]}`}
     >
       <HeartIcon className={`size-5 ${active ? "fill-current" : ""}`} />
-      {variant !== "icon" && <span>{label}</span>}
+      {variant === "room-on-plum" && <span>{label}</span>}
       {toggle.error && (
         <>
           <AlertIcon className="size-4 text-red-600" />

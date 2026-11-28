@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
+import { useEvent } from "../../api/public";
 import { BellIcon } from "../../components/icons";
 import { useNow } from "../../lib/useNow";
 
@@ -11,7 +12,8 @@ export interface Toast {
   startsAt: number;
   /** Start time as shown, in the event's zone. */
   startLabel: string;
-  href?: string;
+  eventSlug: string;
+  roomCode: string | null;
 }
 
 let toasts: Toast[] = [];
@@ -31,6 +33,9 @@ const dismiss = (id: string) => update(toasts.filter((t) => t.id !== id));
 function ReminderCard({ toast }: { toast: Toast }) {
   const now = useNow(15_000);
   const minutes = Math.ceil((toast.startsAt - now.getTime()) / 60_000);
+  // Only offer the map when the event really has one.
+  const hasMap = useEvent(toast.eventSlug).data?.has_map ?? false;
+  const code = toast.roomCode && encodeURIComponent(toast.roomCode);
 
   return (
     <div className="on-plum pointer-events-auto rounded-card bg-plum-900 p-3.5 text-white shadow-[0_14px_34px_rgba(42,11,51,.35)]">
@@ -47,13 +52,17 @@ function ReminderCard({ toast }: { toast: Toast }) {
         </div>
       </div>
       <div className="mt-3 flex gap-2">
-        {toast.href && (
+        {code && (
           <Link
-            to={toast.href}
+            to={
+              hasMap
+                ? `/e/${toast.eventSlug}/map?room=${code}`
+                : `/e/${toast.eventSlug}/rooms/${code}`
+            }
             onClick={() => dismiss(toast.id)}
             className="btn-outline flex-1 border-white text-plum-900"
           >
-            View room
+            {hasMap ? "Show on map" : "View room"}
           </Link>
         )}
         <button

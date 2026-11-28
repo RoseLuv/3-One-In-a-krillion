@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type MouseEvent } from "react";
 import { adminRequest } from "../../api/admin";
 import type { AdminFloorPlan, AdminRoom, Point } from "../../api/types";
-import { AlertIcon } from "../../components/icons";
+import {
+  AlertIcon,
+  BoxIcon,
+  MinusIcon,
+  PlusIcon,
+  TrashIcon,
+} from "../../components/icons";
 import { ErrorNote, Field, Loading } from "../../components/ui";
 import { polygonPath } from "../map/geometry";
 import { ROOM_CODE_HINT, ROOM_CODE_PATTERN } from "./RoomsEditor";
@@ -56,11 +62,13 @@ export function FloorPlanTagger({
   plan,
   rooms,
   onDirtyChange,
+  onBuild,
 }: {
   eventId: number;
   plan: AdminFloorPlan;
   rooms: AdminRoom[];
   onDirtyChange: (dirty: boolean) => void;
+  onBuild: () => void;
 }) {
   const image = useAdminImage(plan.id);
   const [tags, setTags] = useState(() => tagsOnPlan(rooms, plan.id));
@@ -256,13 +264,34 @@ export function FloorPlanTagger({
     return image.error ? <ErrorNote error={image.error} /> : <Loading label="Loading plan…" />;
   }
 
+  // Counts for the "ready to build" card: other floors as saved, this one as drawn.
+  const elsewhere = rooms.filter(
+    (r) => r.outline && r.floor_plan_id !== null && r.floor_plan_id !== plan.id,
+  );
+  const taggedTotal = elsewhere.length + tags.length;
+  const floorTotal =
+    new Set(elsewhere.map((r) => r.floor_plan_id)).size + (tags.length > 0 ? 1 : 0);
+
+  const saveButton = (
+    <button
+      className="btn-dark flex-1"
+      disabled={!dirty || problems.length > 0 || save.isPending}
+      onClick={() => save.mutate()}
+    >
+      {dirty ? "Save rooms" : "All changes saved"}
+    </button>
+  );
+  const stepZoom = (by: number) => setZoom((z) => Math.min(4, Math.max(1, z + by)));
+  const zoomButton =
+    "flex size-11 items-center justify-center rounded-control border border-line bg-white disabled:opacity-40";
+
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-white p-2">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="space-y-3 rounded-panel border border-line bg-white p-3">
+        <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              ["select", "Select / edit"],
+              ["select", "Select"],
               ["rect", "Rectangle"],
               ["polygon", "Polygon"],
             ] as const
@@ -276,24 +305,34 @@ export function FloorPlanTagger({
               {label}
             </button>
           ))}
-          <label className="ml-auto flex items-center gap-2 text-sm">
-            Zoom
-            <input
-              type="range"
-              min={1}
-              max={4}
-              step={0.25}
-              value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
-            />
-          </label>
+          <p className="min-w-40 flex-1 text-right text-xs text-muted">
+            {mode === "rect" && "Drag to draw a room."}
+            {mode === "polygon" &&
+              "Click points · Enter, double-click or the first point to close · Esc cancels"}
+            {mode === "select" && "Click a room to edit it. Drag its corners to move them."}
+          </p>
+          <div role="group" aria-label="Zoom" className="flex items-center gap-1">
+            <button
+              className={zoomButton}
+              aria-label="Zoom out"
+              disabled={zoom <= 1}
+              onClick={() => stepZoom(-0.25)}
+            >
+              <MinusIcon className="size-4" />
+            </button>
+            <span className="w-11 text-center text-xs font-semibold">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              className={zoomButton}
+              aria-label="Zoom in"
+              disabled={zoom >= 4}
+              onClick={() => stepZoom(0.25)}
+            >
+              <PlusIcon className="size-4" />
+            </button>
+          </div>
         </div>
-        <p className="text-xs text-muted">
-          {mode === "rect" && "Drag to draw a room."}
-          {mode === "polygon" &&
-            "Click each corner. Double-click, press Enter or click the first corner to close. Esc cancels."}
-          {mode === "select" && "Click a room to edit it. Drag its corner points to move them."}
-        </p>
 
         <div className="max-h-[70vh] overflow-auto rounded-card border border-line bg-[#fbf7fa]">
           <svg
@@ -407,37 +446,12 @@ export function FloorPlanTagger({
       </div>
 
       <aside className="space-y-3">
-        <div className="card space-y-2">
-          <h3 className="font-semibold">Tagged rooms ({tags.length})</h3>
-          {tags.length === 0 && <p className="text-sm text-muted">Draw your first room.</p>}
-          <ul className="max-h-48 overflow-y-auto">
-            {tags.map((tag) => (
-              <li key={tag.key}>
-                <button
-                  className={`min-h-11 w-full rounded-chip px-2 py-1 text-left text-sm ${
-                    tag.key === selectedKey ? "bg-magenta-tint text-magenta-700" : "hover:bg-ground"
-                  }`}
-                  onClick={() => {
-                    setMode("select");
-                    setDraft(null);
-                    setSelectedKey(tag.key);
-                  }}
-                >
-                  <strong className="font-mono">{tag.code || "(no ID)"}</strong> {tag.name}
-                  {problemWith(tag, tags) && (
-                    <>
-                      <AlertIcon className="ml-1 inline size-4 text-red-600" />
-                      <span className="sr-only">has a problem</span>
-                    </>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-
         {selected && (
-          <div className="card space-y-2">
+          <div className="space-y-2.5 rounded-card border-[1.5px] border-magenta bg-white p-3.5">
+            <header className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-sm font-bold">Selected room</h2>
+              <p className="text-[11px] text-muted">Outline · {selected.outline.length} points</p>
+            </header>
             {selected.id === null && unplaced.length > 0 && (
               <Field label="Place an existing room">
                 <select
@@ -465,10 +479,11 @@ export function FloorPlanTagger({
                 </select>
               </Field>
             )}
-            <Field label="Room ID (required)" hint={ROOM_CODE_HINT}>
+            <Field label="Room code *" hint={ROOM_CODE_HINT}>
               <input
                 key={selected.key}
                 autoFocus
+                required
                 className="input border-magenta font-mono font-semibold"
                 value={selected.code}
                 onChange={(e) => updateTag(selected.key, { code: e.target.value })}
@@ -482,38 +497,81 @@ export function FloorPlanTagger({
                 onChange={(e) => updateTag(selected.key, { name: e.target.value })}
               />
             </Field>
-            <Field label="Location (optional)">
-              <input
-                className="input"
-                maxLength={500}
-                value={selected.location_text}
-                onChange={(e) => updateTag(selected.key, { location_text: e.target.value })}
-              />
-            </Field>
-            <Field label="Capacity (optional)">
-              <input
-                className="input"
-                type="number"
-                min={0}
-                value={selected.capacity}
-                onChange={(e) => updateTag(selected.key, { capacity: e.target.value })}
-              />
-            </Field>
-            <button
-              className="btn-danger"
-              onClick={() => {
-                setTags((all) => all.filter((t) => t.key !== selected.key));
-                setSelectedKey(null);
-              }}
-            >
-              Delete this outline
-            </button>
-            <p className="text-xs text-muted">
-              On save, a removed room that has sessions or favorites stays in the room list.
-              Otherwise it is deleted.
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Location text">
+                <input
+                  className="input"
+                  maxLength={500}
+                  value={selected.location_text}
+                  onChange={(e) => updateTag(selected.key, { location_text: e.target.value })}
+                />
+              </Field>
+              <Field label="Capacity">
+                <input
+                  className="input"
+                  type="number"
+                  min={0}
+                  value={selected.capacity}
+                  onChange={(e) => updateTag(selected.key, { capacity: e.target.value })}
+                />
+              </Field>
+            </div>
+            <div className="flex gap-2">
+              {saveButton}
+              <button
+                className="btn-danger size-11 shrink-0 px-0"
+                aria-label="Delete this outline"
+                title="Delete this outline"
+                onClick={() => {
+                  setTags((all) => all.filter((t) => t.key !== selected.key));
+                  setSelectedKey(null);
+                }}
+              >
+                <TrashIcon className="size-4" />
+              </button>
+            </div>
+            <p className="text-[11px] text-muted">
+              Saving stores every room on this floor. A removed room that has sessions or
+              favorites stays in the room list; otherwise it is deleted.
             </p>
           </div>
         )}
+
+        <div className="card space-y-2">
+          <h3 className="text-sm font-bold">Tagged on this floor ({tags.length})</h3>
+          {tags.length === 0 && <p className="text-sm text-muted">Draw your first room.</p>}
+          <ul className="max-h-56 space-y-1 overflow-y-auto">
+            {tags.map((tag) => {
+              const active = tag.key === selectedKey;
+              return (
+                <li key={tag.key}>
+                  <button
+                    className={`flex min-h-11 w-full items-center gap-2 rounded-chip px-2 py-1 text-left text-[13px] ${
+                      active ? "bg-magenta-tint" : "hover:bg-ground"
+                    }`}
+                    onClick={() => {
+                      setMode("select");
+                      setDraft(null);
+                      setSelectedKey(tag.key);
+                    }}
+                  >
+                    <strong className="font-mono text-xs text-magenta-700">
+                      {tag.code || "(no code)"}
+                    </strong>
+                    <span className="min-w-0 flex-1 truncate">{tag.name}</span>
+                    {problemWith(tag, tags) && (
+                      <>
+                        <AlertIcon className="size-4 shrink-0 text-red-600" />
+                        <span className="sr-only">has a problem</span>
+                      </>
+                    )}
+                    {active && <span className="text-[11px] text-magenta-700">Editing</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
 
         {problems.length > 0 && (
           <ul className="list-disc pl-5 text-sm text-red-700">
@@ -524,17 +582,31 @@ export function FloorPlanTagger({
         )}
         {plan.status === "ready" && dirty && (
           <p className="text-sm text-amber-800">
-            If you changed shapes or IDs, saving takes this floor's map offline until you rebuild.
+            If you changed shapes or IDs, saving takes this floor&apos;s map offline until you
+            rebuild.
           </p>
         )}
         <ErrorNote error={save.error} />
-        <button
-          className="btn-primary w-full"
-          disabled={!dirty || problems.length > 0 || save.isPending}
-          onClick={() => save.mutate()}
-        >
-          {dirty ? "Save rooms" : "All changes saved"}
-        </button>
+        {/* With no room selected, the save button still has to be reachable. */}
+        {!selected && <div className="flex">{saveButton}</div>}
+
+        <div className="space-y-2 rounded-card border border-violet-line bg-violet-tint p-3.5">
+          <h3 className="text-sm font-bold">Ready to build the 2D / 3D model</h3>
+          <p className="text-xs text-muted-2">
+            {taggedTotal} {taggedTotal === 1 ? "room" : "rooms"} tagged across {floorTotal}{" "}
+            {floorTotal === 1 ? "floor" : "floors"}. Your outlines stay as the fallback if the
+            AI&apos;s shape for a room is rejected.
+          </p>
+          <button
+            className="btn-primary w-full"
+            disabled={dirty || taggedTotal === 0}
+            onClick={onBuild}
+          >
+            <BoxIcon className="size-4" />
+            Build venue model
+          </button>
+          {dirty && <p className="text-xs text-muted-2">Save your rooms first.</p>}
+        </div>
       </aside>
     </div>
   );

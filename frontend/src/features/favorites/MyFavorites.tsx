@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { participantRequest, tokenStore } from "../../api/participant";
+import { AppHeader } from "../../components/AppHeader";
+import { CalendarIcon, ChevronRightIcon, LinkIcon, PinIcon } from "../../components/icons";
 import { EmptyState, ErrorNote } from "../../components/ui";
+import { formatShortDay, groupByDay, zoneAbbreviation } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { notificationsSupported } from "../notify/permission";
 import { roomPath, useEventData } from "../schedule/eventData";
-import { RoomSchedule } from "../schedule/RoomSchedule";
-import { FavoriteButton } from "./FavoriteButton";
+import { SessionCard } from "../schedule/SessionCard";
 import { useFavorites } from "./useFavorites";
 import { useMe, useParticipantToken, useSetNotifyMinutes } from "./useParticipant";
 
@@ -75,6 +77,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
           );
         }}
       >
+        <LinkIcon className="size-4" />
         {status === "copied" ? "Copied" : label}
       </button>
       {status === "manual" && (
@@ -103,31 +106,35 @@ function CalendarCard({ token }: { token: string }) {
 
   return (
     <section className="space-y-2.5 rounded-panel border border-violet-line bg-violet-tint p-4">
-      <h2 className="section-title">Your calendar</h2>
+      <h2 className="text-[15px] font-bold">Your calendar</h2>
       <p className="text-[13px] text-muted-2">
-        The feed updates itself when times or rooms change. How often depends on your calendar app.
+        Subscribe once. Your calendar picks up room and time changes on its own; how often depends
+        on your calendar app.
       </p>
       <a className="btn-primary w-full" href={`webcal://${window.location.host}${feedPath}`}>
+        <CalendarIcon className="size-4" />
         Subscribe to my calendar feed
       </a>
-      <label className="flex items-center gap-3 text-sm font-semibold">
-        Remind me
-        <select
-          className="input w-auto flex-1"
-          value={me.data?.notify_minutes_before ?? 10}
-          disabled={!me.data || setMinutes.isPending}
-          onChange={(e) => setMinutes.mutate(Number(e.target.value))}
-        >
-          {choices.map((minutes) => (
-            <option key={minutes} value={minutes}>
-              {minutes === 0 ? "at the start" : `${minutes} min before`}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="min-w-40 flex-1 text-xs font-semibold">
+          <span className="mb-1 block">Remind me</span>
+          <select
+            className="input"
+            value={me.data?.notify_minutes_before ?? 10}
+            disabled={!me.data || setMinutes.isPending}
+            onChange={(e) => setMinutes.mutate(Number(e.target.value))}
+          >
+            {choices.map((minutes) => (
+              <option key={minutes} value={minutes}>
+                {minutes === 0 ? "at the start" : `${minutes} min before`}
+              </option>
+            ))}
+          </select>
+        </label>
+        <CopyButton text={window.location.origin + feedPath} label="Copy link" />
+      </div>
       <p className="text-xs text-muted-2">
-        On-site reminders work only while this site is open. Subscribe to the calendar to be
-        reminded when it is closed.
+        On-site reminders work only while this site is open. The calendar covers the rest.
       </p>
       {permission === "default" && (
         <button
@@ -143,7 +150,6 @@ function CalendarCard({ token }: { token: string }) {
         </p>
       )}
       <ErrorNote error={setMinutes.error} />
-      <CopyButton text={window.location.origin + feedPath} label="Copy link" />
     </section>
   );
 }
@@ -176,41 +182,63 @@ export function MyFavorites() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
-      <h2 className="section-title">My favorites</h2>
-      <ImportBanner />
-      {token && <CalendarCard token={token} />}
+    <>
+      <AppHeader
+        eyebrow={event.name}
+        title="My favorites"
+        meta={`times shown in ${zoneAbbreviation(now, event.timezone)} (event time)`}
+      />
+      <div className="mx-auto max-w-3xl space-y-4 px-5 pt-3">
+        <ImportBanner />
+        {token && <CalendarCard token={token} />}
 
-      {favoriteRooms.length > 0 && (
-        <section>
-          <h2 className="eyebrow mb-2">Followed rooms</h2>
-          <ul className="space-y-2">
-            {favoriteRooms.map((room) => (
-              <li key={room.id} className="card flex items-center gap-2 py-2">
-                <span className="chip chip-room">{room.code}</span>
-                <Link
-                  to={roomPath(event.slug, room.code)}
-                  className="min-w-0 flex-1 py-3 text-[15px] font-semibold hover:underline"
-                >
-                  {room.name}
-                </Link>
-                <FavoriteButton target={{ room_id: room.id }} name={room.name} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {favoriteRooms.length > 0 && (
+          <section>
+            <h2 className="eyebrow mb-2 text-muted">Rooms you follow</h2>
+            <ul className="space-y-2">
+              {favoriteRooms.map((room) => {
+                const count = sessions.filter((s) => s.room_id === room.id).length;
+                return (
+                  <li key={room.id}>
+                    <Link
+                      to={roomPath(event.slug, room.code)}
+                      className="card flex items-center gap-3 hover:border-magenta"
+                    >
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-magenta-tint text-magenta">
+                        <PinIcon />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-semibold">{room.name}</span>
+                        <span className="block text-[12.5px] text-muted">
+                          {room.code} · {count} {count === 1 ? "session" : "sessions"} included
+                        </span>
+                      </span>
+                      <ChevronRightIcon className="size-5 shrink-0 text-muted" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
 
-      <section>
-        <h2 className="section-title mb-2">My sessions</h2>
         {mine.length === 0 ? (
           <EmptyState>Tap the heart on a session or room to collect it here.</EmptyState>
         ) : (
-          <RoomSchedule sessions={mine} now={now} />
+          groupByDay(mine, event.timezone).map(([day, items]) => (
+            <section key={day}>
+              <h2 className="eyebrow mb-2 text-muted">Sessions · {formatShortDay(day)}</h2>
+              <div className="space-y-2.5">
+                {items.map((session) => (
+                  <SessionCard key={session.id} session={session} now={now} variant="favorite" />
+                ))}
+              </div>
+            </section>
+          ))
         )}
-      </section>
 
-      {token && <OtherDevice token={token} slug={event.slug} />}
-    </div>
+        {token && <OtherDevice token={token} slug={event.slug} />}
+      </div>
+    </>
   );
 }

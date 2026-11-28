@@ -1,0 +1,31 @@
+import type { Step } from "./Stepper";
+
+/** Page title and introduction for each wizard step. */
+export function stepText(step: Step, published: boolean): { title: string; intro: string } {
+  // Once published, saved changes reach participants, so do not say otherwise.
+  const draftNote = published ? "" : " Nothing reaches participants until you publish.";
+  return {
+    details: {
+      title: "Event details and schedule",
+      intro: "Add the event's details and sessions, from a PDF or by hand.",
+    },
+    "floor-plans": {
+      title: "Floor plans and rooms",
+      intro: "Upload a plan for each floor, or list rooms by hand if you have no plan.",
+    },
+    tag: {
+      title: "Tag rooms on the floor plan",
+      intro:
+        "Draw an outline around each room or stage and give it a code. Codes link the schedule to the map, so the AI can refine shapes but never adds, renames or removes rooms.",
+    },
+    build: {
+      title: "Build the venue model",
+      intro: "Turn your tagged outlines into the 2D and 3D map.",
+    },
+    review: {
+      title: "Review schedule links",
+      intro: `Check each session's room, especially the ones marked unsure, then confirm.${draftNote}`,
+    },
+    publish: { title: "Publish", intro: "Choose whether participants can see this event." },
+  }[step];
+}

@@ -1,13 +1,56 @@
 import { useState } from "react";
-import type { Session } from "../../api/types";
+import { Link } from "react-router-dom";
+import type { EventDetail, Session } from "../../api/types";
+import { AppHeader } from "../../components/AppHeader";
+import { ShareIcon } from "../../components/icons";
 import { EmptyState } from "../../components/ui";
-import { dayKey, dayParts, formatDay, formatTime, groupByDay, isLive } from "../../lib/time";
+import {
+  dayKey,
+  dayParts,
+  formatDay,
+  formatShortRange,
+  formatTime,
+  groupByDay,
+  isLive,
+  zoneAbbreviation,
+} from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { useEventData } from "./eventData";
 import { SessionCard } from "./SessionCard";
 import { TimelineGrid } from "./TimelineGrid";
 
 const NOW_ID = "schedule-now";
+
+function ShareButton({ event }: { event: EventDetail }) {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    // The event's own address only: the current one may carry a favorites token.
+    const url = `${window.location.origin}/e/${event.slug}`;
+    try {
+      if (navigator.share) await navigator.share({ title: event.name, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+      }
+    } catch {
+      // Cancelled, or sharing is unavailable. The address bar still works.
+    }
+  };
+  return (
+    <div className="flex shrink-0 flex-col items-end gap-1">
+      <button
+        onClick={() => void share()}
+        aria-label="Share event"
+        className="flex size-11 items-center justify-center rounded-full border border-plum-line hover:bg-plum-800"
+      >
+        <ShareIcon />
+      </button>
+      <span role="status" className="text-xs text-on-dark-muted">
+        {copied ? "Link copied" : ""}
+      </span>
+    </div>
+  );
+}
 
 function NowMarker({ now }: { now: Date }) {
   const { event } = useEventData();
@@ -98,105 +141,123 @@ export function EventSchedule() {
   const toggleChip = (active: boolean) =>
     `filter-chip ${active ? "border-violet bg-violet-tint text-violet-700" : ""}`;
 
-  return (
-    <div className="space-y-3">
-      {keys.length > 0 && (
-        <DayPills
-          days={keys}
-          selected={liveOnly ? "" : day}
-          onSelect={(next) => {
-            setPickedDay(next);
-            setLiveOnly(false);
-          }}
-        />
-      )}
+  const zone = zoneAbbreviation(items[0]?.starts_at ?? now, event.timezone);
+  const eyebrow = [formatShortRange(event.starts_on, event.ends_on), event.venue_address]
+    .filter(Boolean)
+    .join(" · ");
 
-      <div className="flex flex-wrap items-center gap-2 py-1">
-        <button
-          aria-pressed={liveOnly}
-          onClick={() => setLiveOnly(!liveOnly)}
-          className={`filter-chip inline-flex items-center gap-1.5 border-violet-line bg-violet-tint text-violet-700 ${
-            liveOnly ? "border-violet font-bold" : ""
-          }`}
-        >
-          <span className="size-2 rounded-full bg-magenta" />
-          Happening now
-        </button>
-        <select
-          aria-label="Filter by room"
-          className="filter-chip max-w-48"
-          value={room}
-          onChange={(e) => setRoom(e.target.value)}
-        >
-          <option value="">All rooms</option>
-          {rooms.map((r) => (
-            <option key={r.id} value={r.code}>
-              {r.name} ({r.code})
-            </option>
-          ))}
-        </select>
-        {event.tracks.length > 0 && (
+  return (
+    <>
+      <AppHeader
+        eyebrow={eyebrow}
+        title={event.name}
+        meta={[event.venue_name, `times shown in ${zone} (event time)`]
+          .filter(Boolean)
+          .join(" · ")}
+        action={<ShareButton event={event} />}
+        width={view === "timeline" ? "max-w-7xl" : "max-w-3xl"}
+      />
+      <div
+        className={`mx-auto space-y-3 px-5 pt-3 ${
+          view === "timeline" ? "max-w-7xl" : "max-w-3xl"
+        }`}
+      >
+        {keys.length > 0 && (
+          <DayPills
+            days={keys}
+            selected={liveOnly ? "" : day}
+            onSelect={(next) => {
+              setPickedDay(next);
+              setLiveOnly(false);
+            }}
+          />
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
           <select
-            aria-label="Filter by track"
+            aria-label="Filter by room"
             className="filter-chip max-w-48"
-            value={track}
-            onChange={(e) => setTrack(e.target.value)}
+            value={room}
+            onChange={(e) => setRoom(e.target.value)}
           >
-            <option value="">All tracks</option>
-            {event.tracks.map((t) => (
-              <option key={t}>{t}</option>
+            <option value="">All rooms</option>
+            {rooms.map((r) => (
+              <option key={r.id} value={r.code}>
+                {r.name} ({r.code})
+              </option>
             ))}
           </select>
-        )}
-        {!liveOnly && day === today && view === "list" && (
-          <button
-            className="filter-chip"
-            onClick={() => document.getElementById(NOW_ID)?.scrollIntoView({ behavior: "smooth" })}
-          >
-            Jump to now
-          </button>
-        )}
-        <div className="ml-auto hidden gap-2 lg:flex">
-          {(["list", "timeline"] as const).map((option) => (
-            <button
-              key={option}
-              aria-pressed={view === option}
-              className={toggleChip(view === option)}
-              onClick={() => setView(option)}
+          {event.tracks.length > 0 && (
+            <select
+              aria-label="Filter by track"
+              className="filter-chip max-w-48"
+              value={track}
+              onChange={(e) => setTrack(e.target.value)}
             >
-              {option === "list" ? "List" : "Rooms timeline"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {liveOnly ? (
-        live.length === 0 ? (
-          <EmptyState>Nothing is happening right now.</EmptyState>
-        ) : (
-          <div className="mx-auto max-w-3xl space-y-2.5">
-            {live.map((session) => (
-              <SessionCard key={session.id} session={session} now={now} />
+              <option value="">All tracks</option>
+              {event.tracks.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          )}
+          <button
+            aria-pressed={liveOnly}
+            onClick={() => setLiveOnly(!liveOnly)}
+            className={`filter-chip inline-flex items-center gap-1.5 border-violet-line bg-violet-tint text-violet-700 ${
+              liveOnly ? "border-violet font-bold" : ""
+            }`}
+          >
+            <span className="size-2 rounded-full bg-magenta" />
+            Happening now
+          </button>
+          <div className="ml-auto hidden gap-2 lg:flex">
+            {(["list", "timeline"] as const).map((option) => (
+              <button
+                key={option}
+                aria-pressed={view === option}
+                className={toggleChip(view === option)}
+                onClick={() => setView(option)}
+              >
+                {option === "list" ? "List" : "Rooms timeline"}
+              </button>
             ))}
           </div>
-        )
-      ) : days.length === 0 ? (
-        <EmptyState>
-          {sessions.length === 0 ? "The schedule is not published yet." : "No sessions match."}
-        </EmptyState>
-      ) : (
-        <section>
-          <h2 className="section-title mb-3">{formatDay(day)}</h2>
-          {view === "timeline" && (
-            <div className="hidden lg:block">
-              <TimelineGrid day={day} sessions={items} now={now} />
+        </div>
+
+        {liveOnly ? (
+          live.length === 0 ? (
+            <EmptyState>Nothing is happening right now.</EmptyState>
+          ) : (
+            <div className="mx-auto max-w-3xl space-y-2.5">
+              {live.map((session) => (
+                <SessionCard key={session.id} session={session} now={now} />
+              ))}
             </div>
-          )}
-          <div className={`mx-auto max-w-3xl ${view === "timeline" ? "lg:hidden" : ""}`}>
-            <DayList day={day} sessions={items} now={now} />
-          </div>
-        </section>
-      )}
-    </div>
+          )
+        ) : days.length === 0 ? (
+          <EmptyState>
+            {sessions.length === 0 ? "The schedule is not published yet." : "No sessions match."}
+          </EmptyState>
+        ) : (
+          <section>
+            <h2 className="sr-only">{formatDay(day)}</h2>
+            {view === "timeline" && (
+              <div className="hidden lg:block">
+                <TimelineGrid day={day} sessions={items} now={now} />
+              </div>
+            )}
+            <div className={`mx-auto max-w-3xl ${view === "timeline" ? "lg:hidden" : ""}`}>
+              <DayList day={day} sessions={items} now={now} />
+            </div>
+          </section>
+        )}
+
+        <p className="text-center">
+          <Link to="/" className="inline-flex min-h-11 items-center text-xs text-muted">
+            All events
+          </Link>
+        </p>
+      </div>
+    </>
   );
 }

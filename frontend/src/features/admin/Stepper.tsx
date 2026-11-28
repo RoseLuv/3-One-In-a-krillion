@@ -4,8 +4,8 @@ import { CheckIcon } from "../../components/icons";
 import { needsReview } from "./ReviewSchedule";
 
 export const STEPS = [
-  ["details", "Details & schedule"],
-  ["floor-plans", "Floor plans & rooms"],
+  ["details", "Event details PDF"],
+  ["floor-plans", "Floor plans"],
   ["tag", "Tag rooms"],
   ["build", "Build model"],
   ["review", "Review links"],
@@ -39,6 +39,7 @@ export function Stepper({
 
   return (
     <nav aria-label="Setup steps">
+      <p className="eyebrow mb-2 px-3 text-muted">Event setup</p>
       <ol className="space-y-1">
         {STEPS.map(([key, label], index) => {
           const current = key === step;

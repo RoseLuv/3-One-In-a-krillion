@@ -43,11 +43,15 @@ function announce(session: UpcomingSession, clockOffset: number) {
   const title = session.title;
   const startLabel = formatTime(session.starts_at, session.timezone);
   const body = `${startLabel} · ${where}`;
-  const href = session.room_code
-    ? `/e/${session.event_slug}/rooms/${encodeURIComponent(session.room_code)}`
-    : undefined;
-  const startsAt = Date.parse(session.starts_at) - clockOffset;
-  pushToast({ id: key, title, body: where, startsAt, startLabel, href });
+  pushToast({
+    id: key,
+    title,
+    body: where,
+    startsAt: Date.parse(session.starts_at) - clockOffset,
+    startLabel,
+    eventSlug: session.event_slug,
+    roomCode: session.room_code,
+  });
 
   if (notificationsSupported() && Notification.permission === "granted") {
     try {

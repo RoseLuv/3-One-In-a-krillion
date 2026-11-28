@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +20,6 @@ from app.schemas.public import (
     session_out,
 )
 from app.services.scheduling import day_bounds_utc
-from app.services.storage import get_storage
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -129,7 +128,7 @@ async def list_floor_plans(slug: str, db: Db) -> list[FloorPlanOut]:
             id=plan.id,
             level=plan.level,
             label=plan.label,
-            image_url=f"/api/floor-plans/{plan.id}/image",
+            drawing=plan.drawing,
             image_w=plan.image_w,
             image_h=plan.image_h,
             meters_per_px=float(plan.meters_per_px) if plan.meters_per_px else None,
@@ -138,24 +137,3 @@ async def list_floor_plans(slug: str, db: Db) -> list[FloorPlanOut]:
         for plan in plans
         if plan.geometry
     ]
-
-
-@router.get("/floor-plans/{plan_id}/image")
-async def floor_plan_image(plan_id: int, db: Db) -> Response:
-    plan = await db.scalar(
-        select(FloorPlan)
-        .join(Event, Event.id == FloorPlan.event_id)
-        .where(
-            FloorPlan.id == plan_id,
-            FloorPlan.status == "ready",
-            Event.is_published.is_(True),
-        )
-    )
-    if plan is None:
-        raise HTTPException(404, "Floor plan not found")
-    # Short cache: an unpublished or rebuilt plan should disappear quickly.
-    return Response(
-        await get_storage().load(plan.image_key),
-        media_type="image/png",
-        headers={"Cache-Control": "public, max-age=300"},
-    )

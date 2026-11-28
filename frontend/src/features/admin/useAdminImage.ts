@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { adminBlob } from "../../api/admin";
 
 /** Plan images of unpublished events need auth, which <img> cannot send. */
-export function useAdminImage(planId: number) {
+export function useAdminImage(planId: number, enabled: boolean) {
   const blob = useQuery({
     queryKey: ["admin", "image", planId],
     queryFn: () => adminBlob(`/floor-plans/${planId}/image`),
+    enabled,
     staleTime: Infinity,
   });
   const [url, setUrl] = useState<string | null>(null);

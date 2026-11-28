@@ -86,6 +86,15 @@ export interface Session {
 
 export type Point = [number, number];
 
+/** The organiser's own drawing of a floor. Coordinates are 0..1 of the plan image. */
+export type WallKind = "outer" | "inner" | "detail";
+
+export interface Drawing {
+  walls: { kind: WallKind; points: Point[] }[];
+  columns: Point[];
+  labels: { at: Point; text: string }[];
+}
+
 export interface MapRoom {
   code: string;
   polygon: Point[];
@@ -103,7 +112,8 @@ export interface FloorPlan {
   id: number;
   level: number;
   label: string;
-  image_url: string;
+  /** Shown instead of the uploaded plan, which only the organiser can open. */
+  drawing: Drawing | null;
   image_w: number;
   image_h: number;
   meters_per_px: number | null;
@@ -216,6 +226,7 @@ export interface AdminFloorPlan {
   image_w: number;
   image_h: number;
   geometry: (MapGeometry & { warnings?: string[] }) | null;
+  drawing: Drawing | null;
   latest_job: AIJob | null;
 }
 

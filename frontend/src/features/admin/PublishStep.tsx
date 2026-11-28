@@ -9,6 +9,7 @@ import {
 } from "../../api/admin";
 import type { AdminEvent } from "../../api/types";
 import { ErrorNote, Loading } from "../../components/ui";
+import { hasContent } from "../map/drawing";
 import { needsReview } from "./ReviewSchedule";
 import { useAdminMutation } from "./useAdminMutation";
 
@@ -37,6 +38,7 @@ export function PublishStep({ event }: { event: AdminEvent }) {
   }
   const ready = plans.data.filter((p) => p.status === "ready").length;
   const flagged = sessions.data.filter(needsReview).length;
+  const undrawn = plans.data.filter((p) => !hasContent(p.drawing)).length;
 
   return (
     <div className="space-y-3">
@@ -47,6 +49,12 @@ export function PublishStep({ event }: { event: AdminEvent }) {
           <li>{sessions.data.length} sessions</li>
           {flagged > 0 && (
             <li className="text-amber-800">{flagged} session links still need review</li>
+          )}
+          {undrawn > 0 && (
+            <li className="text-amber-800">
+              {undrawn === 1 ? "1 floor has" : `${undrawn} floors have`} no floor drawing, so the
+              map shows only room shapes there
+            </li>
           )}
           <li>
             {ready > 0

@@ -1,11 +1,13 @@
 import { useAdminFloorPlans, useAdminRooms, useAdminSessions } from "../../api/admin";
 import type { AdminEvent } from "../../api/types";
 import { CheckIcon } from "../../components/icons";
+import { hasContent } from "../map/drawing";
 import { needsReview } from "./ReviewSchedule";
 
 export const STEPS = [
   ["details", "Event details PDF"],
   ["floor-plans", "Floor plans"],
+  ["draw", "Floor drawing"],
   ["tag", "Tag rooms"],
   ["build", "Build model"],
   ["interiors", "Room interiors"],
@@ -32,6 +34,7 @@ export function Stepper({
   const done: Record<Step, boolean> = {
     details: event.starts_on !== null || (sessions?.length ?? 0) > 0,
     "floor-plans": (plans?.length ?? 0) > 0,
+    draw: plans?.some((p) => hasContent(p.drawing)) ?? false,
     tag: rooms?.some((r) => r.outline) ?? false,
     build: plans?.some((p) => p.status === "ready") ?? false,
     interiors: rooms?.some((r) => r.layout?.items.length) ?? false,

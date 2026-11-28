@@ -90,6 +90,8 @@ class FloorPlan(Base):
     # Validated build output only. NULL unless status is 'ready'.
     geometry: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     meters_per_px: Mapped[Decimal | None] = mapped_column(Numeric)
+    # The manager's own drawing, shown instead of the upload; see app/schemas/drawing.py.
+    drawing: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = _created_at()
 
 

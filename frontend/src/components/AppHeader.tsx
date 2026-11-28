@@ -21,11 +21,11 @@ export function AppHeader({
 }) {
   return (
     <header className="on-plum bg-plum-900 text-white">
-      <div className={`mx-auto px-5 pt-2 pb-4 ${width}`}>
-        {/* The way back to the home page, which also leads to the organiser area. */}
+      <div className={`mx-auto px-5 pt-2 pb-4 md:pt-5 ${width}`}>
+        {/* The way back to the home page. On wider screens the sidebar has it. */}
         <Link
           to="/"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-on-dark-muted hover:text-white"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-on-dark-muted hover:text-white md:hidden"
         >
           <ArrowLeftIcon className="size-4" />
           All events

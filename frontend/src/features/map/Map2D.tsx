@@ -1,10 +1,12 @@
-import type { RoomLayout, MapGeometry } from "../../api/types";
+import type { Drawing, RoomLayout, MapGeometry } from "../../api/types";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "../../components/icons";
+import { DrawingLayer } from "./DrawingLayer";
 import { MAP_COLORS, polygonPath } from "./geometry";
 import { usePanZoom } from "./usePanZoom";
 
 export interface MapProps {
-  imageUrl: string;
+  /** The organiser's floor drawing. The uploaded plan is never shown on maps. */
+  drawing: Drawing | null;
   imageWidth: number;
   imageHeight: number;
   geometry: MapGeometry;
@@ -17,9 +19,9 @@ export interface MapProps {
   layouts?: Map<string, RoomLayout>;
 }
 
-/** The plan image with room polygons on top. */
+/** The floor drawing with room polygons on top. */
 export function Map2D({
-  imageUrl,
+  drawing,
   imageWidth,
   imageHeight,
   geometry,
@@ -42,7 +44,8 @@ export function Map2D({
         className="h-[65vh] w-full cursor-grab touch-none rounded-card border border-line bg-[#fbf7fa] select-none active:cursor-grabbing"
         {...handlers}
       >
-        <image href={imageUrl} width={imageWidth} height={imageHeight} />
+        <rect width={imageWidth} height={imageHeight} fill="#ffffff" />
+        <DrawingLayer drawing={drawing} width={imageWidth} height={imageHeight} />
         {geometry.rooms.map((room) => {
           const isSelected = room.code === selected;
           const isLive = liveCodes.has(room.code);

@@ -47,6 +47,10 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
           <p className="text-sm text-muted">
             One plan per floor, as PDF, PNG or JPG. Skip this to run the event as a room list.
           </p>
+          <p className="text-sm text-muted">
+            The upload is a private reference. Participants never see it: their map shows your
+            floor drawing, which you make in the next step.
+          </p>
         </div>
 
         <ErrorNote error={plans.error ?? remove.error} />

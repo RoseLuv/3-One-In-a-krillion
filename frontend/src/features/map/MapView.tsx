@@ -34,7 +34,7 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
   };
 
   const props: MapProps = {
-    imageUrl: plan.image_url,
+    drawing: plan.drawing,
     imageWidth: plan.image_w,
     imageHeight: plan.image_h,
     geometry: plan.geometry,
@@ -83,7 +83,7 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
           </p>
         </div>
 
-        <div className="grid items-start gap-4 lg:grid-cols-[1fr_24rem]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
           {mode === "2d" ? (
             // Keyed so zoom resets when the floor changes.
             <Map2D key={plan.id} {...props} />
@@ -94,7 +94,7 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
           )}
           {selectedRoom ? (
             // A bottom sheet over the map on phones, above the navigation bar.
-            <aside className="fixed inset-x-0 bottom-[calc(67px+env(safe-area-inset-bottom))] z-20 max-h-[60vh] overflow-y-auto rounded-t-[26px] border border-line bg-white p-5 md:bottom-0 lg:static lg:max-h-[65vh] lg:rounded-panel">
+            <aside className="fixed inset-x-0 bottom-[calc(67px+env(safe-area-inset-bottom))] z-20 max-h-[60vh] overflow-y-auto rounded-t-[26px] border border-line bg-white p-5 md:bottom-0 md:left-56 xl:static xl:max-h-[65vh] xl:rounded-panel">
               <RoomPanel room={selectedRoom} onClose={() => select(null)} />
             </aside>
           ) : (

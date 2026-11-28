@@ -20,6 +20,7 @@ from app.schemas.admin import (
     floor_plan_fields,
     job_out,
 )
+from app.schemas.drawing import Drawing
 from app.services import geometry
 from app.services import rooms as room_service
 from app.services.linking import auto_link_sessions
@@ -107,6 +108,14 @@ async def floor_plan_image(plan: OwnedPlan) -> Response:
         media_type="image/png",
         headers={"Cache-Control": "private, max-age=3600"},
     )
+
+
+@router.put("/floor-plans/{plan_id}/drawing", response_model=AdminFloorPlanOut)
+async def save_drawing(body: Drawing, plan: OwnedPlan, db: Db) -> AdminFloorPlanOut:
+    """Appearance only: room shapes come from the tags, so no rebuild is needed."""
+    plan.drawing = body.model_dump(mode="json")
+    await db.commit()
+    return AdminFloorPlanOut(**floor_plan_fields(plan, await _latest_job(db, plan.id)))
 
 
 @router.delete("/floor-plans/{plan_id}", status_code=204)

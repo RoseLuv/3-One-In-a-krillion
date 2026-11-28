@@ -54,7 +54,7 @@ class FloorPlanOut(BaseModel):
     id: int
     level: int
     label: str
-    image_url: str
+    drawing: dict[str, Any] | None  # shown instead of the uploaded plan, which is private
     image_w: int
     image_h: int
     meters_per_px: float | None

@@ -63,7 +63,7 @@ export function TagStep({
                 aria-pressed={p.id === plan.id}
                 onClick={() => {
                   if (p.id === plan.id) return;
-                  if (dirty && !window.confirm("Discard unsaved room changes?")) return;
+                  if (dirty && !window.confirm("Discard unsaved changes?")) return;
                   setPlanId(p.id);
                 }}
                 className={`min-h-11 rounded-full border px-4 text-xs font-semibold ${

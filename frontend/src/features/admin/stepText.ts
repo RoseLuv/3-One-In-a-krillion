@@ -11,7 +11,14 @@ export function stepText(step: Step, published: boolean): { title: string; intro
     },
     "floor-plans": {
       title: "Floor plans and rooms",
-      intro: "Upload a plan for each floor, or list rooms by hand if you have no plan.",
+      intro:
+        "Upload a plan for each floor, or list rooms by hand if you have no plan. Uploaded plans stay private to organisers.",
+    },
+    draw: {
+      title: "Draw your floor",
+      intro: `This drawing is the floor people see on maps. Draw it yourself, trace the uploaded plan, or import a drawing.${
+        published ? " Saved changes reach participants right away." : ""
+      }`,
     },
     tag: {
       title: "Tag rooms on the floor plan",

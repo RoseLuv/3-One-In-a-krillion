@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useAdminEvent } from "../../api/admin";
 import { ErrorNote, Loading } from "../../components/ui";
 import { BuildStep } from "./BuildStep";
+import { DrawStep } from "./DrawStep";
 import { EventForm, eventFields } from "./EventForm";
 import { FloorPlanStep } from "./FloorPlanStep";
 import { InteriorStep } from "./InteriorStep";
@@ -69,6 +70,9 @@ export function EventWizard() {
           </div>
         )}
         {step === "floor-plans" && <FloorPlanStep eventId={id} />}
+        {step === "draw" && (
+          <DrawStep eventId={id} onDirtyChange={setDirty} onAddFloor={() => goTo("floor-plans")} />
+        )}
         {step === "tag" && (
           <TagStep
             eventId={id}

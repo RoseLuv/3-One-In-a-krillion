@@ -278,6 +278,7 @@ class AdminFloorPlanOut(BaseModel):
     image_w: int
     image_h: int
     geometry: dict[str, Any] | None
+    drawing: dict[str, Any] | None
     latest_job: AIJobOut | None
 
 
@@ -294,5 +295,6 @@ def floor_plan_fields(plan: FloorPlan, latest_job: AIJob | None) -> dict[str, An
         "image_w": plan.image_w,
         "image_h": plan.image_h,
         "geometry": plan.geometry,
+        "drawing": plan.drawing,
         "latest_job": job_out(latest_job) if latest_job else None,
     }

@@ -8,10 +8,12 @@ import {
   PlusIcon,
   TrashIcon,
 } from "../../components/icons";
-import { ErrorNote, Field, Loading } from "../../components/ui";
+import { ErrorNote, Field } from "../../components/ui";
+import { hasContent } from "../map/drawing";
+import { DrawingLayer } from "../map/DrawingLayer";
 import { polygonPath } from "../map/geometry";
 import { ROOM_CODE_HINT, ROOM_CODE_PATTERN } from "./RoomsEditor";
-import { useAdminImage } from "./useAdminImage";
+import { OriginalPlanControls, useOriginalPlan } from "./OriginalPlan";
 import { useAdminMutation } from "./useAdminMutation";
 
 interface Tag {
@@ -70,7 +72,7 @@ export function FloorPlanTagger({
   onDirtyChange: (dirty: boolean) => void;
   onBuild: () => void;
 }) {
-  const image = useAdminImage(plan.id);
+  const original = useOriginalPlan(plan.id);
   const [tags, setTags] = useState(() => tagsOnPlan(rooms, plan.id));
   const [saved, setSaved] = useState(() => JSON.stringify(tags));
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -260,10 +262,6 @@ export function FloorPlanTagger({
     }
   };
 
-  if (!image.url) {
-    return image.error ? <ErrorNote error={image.error} /> : <Loading label="Loading plan…" />;
-  }
-
   // Counts for the "ready to build" card: other floors as saved, this one as drawn.
   const elsewhere = rooms.filter(
     (r) => r.outline && r.floor_plan_id !== null && r.floor_plan_id !== plan.id,
@@ -334,6 +332,14 @@ export function FloorPlanTagger({
           </div>
         </div>
 
+        <OriginalPlanControls plan={original} />
+        {!hasContent(plan.drawing) && !original.shown && (
+          <p className="rounded-control bg-violet-tint p-3 text-xs text-muted-2">
+            This floor has no drawing yet. Make one in the Floor drawing step, or show the
+            original plan to tag rooms over it.
+          </p>
+        )}
+
         <div className="max-h-[70vh] overflow-auto rounded-card border border-line bg-[#fbf7fa]">
           <svg
             ref={measure}
@@ -352,7 +358,13 @@ export function FloorPlanTagger({
             onClick={onClick}
             onDoubleClick={() => mode === "polygon" && closePolygon()}
           >
-            <image href={image.url} width={W} height={H} />
+            <rect width={W} height={H} fill="#ffffff" />
+            {original.url && (
+              <image href={original.url} width={W} height={H} opacity={original.opacity} />
+            )}
+            <g opacity={original.url ? 0.55 : 1}>
+              <DrawingLayer drawing={plan.drawing} width={W} height={H} />
+            </g>
             {tags.map((tag) => {
               const active = tag.key === selectedKey;
               const invalid = problemWith(tag, tags) !== null;

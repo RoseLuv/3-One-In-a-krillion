@@ -5,17 +5,14 @@ import type { AdminFloorPlan, AdminRoom, AIJob } from "../../api/types";
 import { Badge, EmptyState, ErrorNote, Loading, Warnings } from "../../components/ui";
 import { Map2D } from "../map/Map2D";
 import { JobStatusNote } from "./JobStatusNote";
-import { useAdminImage } from "./useAdminImage";
 import { useAdminMutation } from "./useAdminMutation";
 
 function Preview({ plan, rooms }: { plan: AdminFloorPlan; rooms: AdminRoom[] }) {
-  const image = useAdminImage(plan.id);
   const [selected, setSelected] = useState<string | null>(null);
   if (!plan.geometry) return null;
-  if (!image.url) return image.error ? <ErrorNote error={image.error} /> : <Loading />;
   return (
     <Map2D
-      imageUrl={image.url}
+      drawing={plan.drawing}
       imageWidth={plan.image_w}
       imageHeight={plan.image_h}
       geometry={plan.geometry}

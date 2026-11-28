@@ -1,8 +1,16 @@
 import type { ReactNode } from "react";
+import { AlertIcon, InboxIcon } from "./icons";
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <p role="status" className="animate-pulse py-6 text-center text-sm text-muted">
+    <p
+      role="status"
+      className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted"
+    >
+      <span
+        aria-hidden
+        className="size-8 animate-spin rounded-full border-[3px] border-magenta-tint border-t-magenta"
+      />
       {label}
     </p>
   );
@@ -13,17 +21,24 @@ export function ErrorNote({ error }: { error: unknown }) {
   return (
     <p
       role="alert"
-      className="rounded-control border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+      className="flex items-start gap-2.5 rounded-control border border-red-200 bg-red-50 p-3 text-sm text-red-800"
     >
-      {error instanceof Error ? error.message : String(error)}
+      <AlertIcon className="mt-0.5 size-4 shrink-0" />
+      <span>{error instanceof Error ? error.message : String(error)}</span>
     </p>
   );
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-card border border-dashed border-line bg-white p-6 text-center text-sm text-muted">
-      {children}
+    <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-violet-line bg-white px-6 py-8 text-center text-sm text-muted">
+      <span
+        aria-hidden
+        className="flex size-12 items-center justify-center rounded-full bg-violet-tint text-violet-700"
+      >
+        <InboxIcon />
+      </span>
+      <div className="max-w-xs">{children}</div>
     </div>
   );
 }
@@ -66,7 +81,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-block rounded-chip px-1.5 py-0.5 text-[10px] font-bold tracking-[0.08em] uppercase ${TONES[tone]}`}
+      className={`inline-block rounded-chip px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] uppercase ${TONES[tone]}`}
     >
       {children}
     </span>

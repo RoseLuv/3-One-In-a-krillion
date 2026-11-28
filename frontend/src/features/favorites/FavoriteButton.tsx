@@ -53,7 +53,7 @@ export function FavoriteButton({ target, name, variant = "icon" }: Props) {
         if (!active) askForNotificationsOnce();
         toggle.mutate({ target, on: !active });
       }}
-      className={`inline-flex shrink-0 items-center justify-center gap-2 transition disabled:opacity-50 ${styles[variant]}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-2 transition-all duration-150 hover:scale-105 active:scale-90 disabled:opacity-50 ${styles[variant]}`}
     >
       <HeartIcon className={`size-5 ${active ? "fill-current" : ""}`} />
       {variant === "room-on-plum" && <span>{label}</span>}

@@ -10,12 +10,10 @@ import {
   MapIcon,
 } from "../components/icons";
 import { ErrorNote, Loading } from "../components/ui";
-import { NowNextBar } from "../features/schedule/NowNextBar";
 import { EventDataContext } from "../features/schedule/eventData";
 import { useI18n } from "../lib/i18n";
 import { eventUrl, usePageMeta } from "../lib/pageMeta";
 import { formatDateRange } from "../lib/time";
-import { useNow } from "../lib/useNow";
 
 /** Shared navigation and data for /e/:slug/*. Each screen draws its own header. */
 export function EventPage() {
@@ -26,7 +24,6 @@ export function EventPage() {
   // Extras: the event is usable without them, so they never hold the page back.
   const materials = useMaterials(slug);
   const speakers = useSpeakers(slug);
-  const now = useNow();
   const { pathname } = useLocation();
   const { t } = useI18n();
   const error = event.error ?? rooms.error ?? sessions.error;
@@ -136,12 +133,12 @@ export function EventPage() {
                 to={path ? `/e/${slug}/${path}` : `/e/${slug}`}
                 end={path === ""}
                 className={({ isActive }) =>
-                  `min-h-[54px] flex-1 flex-col items-center justify-center gap-1 rounded-[16px] text-[11px] md:flex md:min-h-12 md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-sm ${
+                  `min-h-[54px] flex-1 flex-col items-center justify-center gap-1 rounded-[16px] text-[11px] transition-all duration-200 active:scale-95 md:flex md:min-h-12 md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3 md:text-sm ${
                     "mobileHidden" in tab && tab.mobileHidden ? "hidden" : "flex"
                   } ${
                     isActive
-                      ? "bg-magenta font-bold text-white"
-                      : "font-semibold text-on-dark-muted hover:text-white"
+                      ? "bg-magenta font-bold text-white shadow-magenta"
+                      : "font-semibold text-on-dark-muted hover:bg-plum-800 hover:text-white"
                   }`
                 }
               >
@@ -151,14 +148,13 @@ export function EventPage() {
             ))}
           </div>
         </nav>
-        <main className="min-w-0 flex-1 pb-28 md:pb-8">
+        {/* The map is sized to the screen, so it needs no room to scroll past the bar. */}
+        <main className={`min-w-0 flex-1 pb-28 ${section === "map" ? "md:pb-0" : "md:pb-8"}`}>
           {error && (
             <p role="status" className="bg-amber-50 px-5 py-2 text-sm text-amber-900">
               {t("common.refreshFailed")}
             </p>
           )}
-          {/* Home has its own live card, and the map shows live rooms itself. */}
-          {section !== "" && section !== "map" && <NowNextBar now={now} />}
           <Outlet />
         </main>
       </div>

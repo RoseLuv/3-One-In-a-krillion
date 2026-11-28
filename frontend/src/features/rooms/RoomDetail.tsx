@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Room, Session } from "../../api/types";
 import { ArrowLeftIcon, CalendarIcon, PinIcon } from "../../components/icons";
+import { Orbit } from "../../components/Decor";
 import { Badge, EmptyState } from "../../components/ui";
 import {
   dayKey,
@@ -169,11 +170,12 @@ export function RoomDetail({ room }: { room: Room }) {
 
   return (
     <>
-      <header className="on-plum bg-plum-900 text-white">
-        <div className="mx-auto max-w-3xl space-y-2.5 px-5 pt-2 pb-5">
+      <header className="on-plum relative overflow-hidden rounded-b-[28px] bg-plum-900 text-white shadow-lift">
+        <Orbit className="-top-10 -right-10 size-44" />
+        <div className="relative mx-auto max-w-3xl animate-rise space-y-3 px-5 pt-3 pb-6">
           <Link
             to={back.to}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm text-on-dark-muted"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-plum-800 pr-4 pl-3 text-sm font-semibold text-white hover:bg-plum-line"
           >
             <ArrowLeftIcon className="size-4" />
             {back.label}

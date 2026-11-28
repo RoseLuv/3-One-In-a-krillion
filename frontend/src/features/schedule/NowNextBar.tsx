@@ -34,13 +34,14 @@ function Row({ session, now }: { session: Session; now: Date }) {
   return (
     <Link
       to={where}
-      className="flex items-center gap-3 py-2 text-white hover:bg-plum-800 focus-visible:bg-plum-800"
+      className="flex items-center gap-3 px-3.5 py-2.5 text-white transition-colors hover:bg-plum-800 focus-visible:bg-plum-800"
     >
       <span
-        className={`inline-flex shrink-0 items-center gap-1 rounded-chip px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] uppercase ${
+        className={`inline-flex w-14 shrink-0 items-center justify-center gap-1 rounded-chip py-1 text-[10px] font-bold tracking-[0.08em] uppercase ${
           live ? "bg-magenta text-white" : "bg-plum-800 text-pink-on-dark"
         }`}
       >
+        {live && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-white" />}
         {live ? t("common.now") : t("common.next")}
       </span>
       <span className="min-w-0 flex-1">
@@ -74,11 +75,8 @@ export function NowNextBar({ now }: { now: Date }) {
   if (rows.length === 0) return null;
 
   return (
-    <section
-      aria-label={t("nowNext.label")}
-      className="on-plum bg-plum-900 text-white"
-    >
-      <div className="mx-auto max-w-3xl divide-y divide-plum-line px-3">
+    <section aria-label={t("nowNext.label")}>
+      <div className="on-plum divide-y divide-plum-line overflow-hidden rounded-card bg-plum-900 shadow-lift">
         {rows.map((session) => (
           <Row key={session.id} session={session} now={now} />
         ))}

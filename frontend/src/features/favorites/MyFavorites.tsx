@@ -10,6 +10,7 @@ import { formatShortDay, groupByDay, zoneAbbreviation } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
 import { notificationsSupported } from "../notify/permission";
 import { roomPath, useEventData } from "../schedule/eventData";
+import { NowNextBar } from "../schedule/NowNextBar";
 import { SessionCard } from "../schedule/SessionCard";
 import { useFavorites } from "./useFavorites";
 import { useMe, useParticipantToken, useSetNotifyMinutes } from "./useParticipant";
@@ -228,6 +229,7 @@ export function MyFavorites() {
       />
       <div className="mx-auto max-w-3xl space-y-4 px-5 pt-3">
         <ImportBanner />
+        <NowNextBar now={now} />
         {token ? <CalendarCard token={token} /> : <CalendarSetup />}
 
         {favoriteRooms.length > 0 && (

@@ -16,10 +16,13 @@ const SOON_MIN = 60;
 export function CalendarLinks({ session, room }: { session: Session; room: Room | undefined }) {
   const { event } = useEventData();
   const { t } = useI18n();
-  const link = "py-1 font-semibold text-violet-700 hover:underline";
+  const link = "btn-secondary min-h-11 px-3.5 text-[13px]";
   return (
-    <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
-      <span>{t("schedule.addToCalendar")}</span>
+    <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
+      <span className="flex w-full items-center gap-1.5">
+        <CalendarIcon className="size-4" />
+        {t("schedule.addToCalendar")}
+      </span>
       <a href={sessionIcsUrl(session.id)} download className={link}>
         {t("schedule.downloadIcs")}
       </a>
@@ -84,9 +87,9 @@ export function SessionCard({
 
   return (
     <article
-      className={`card flex items-center gap-3 ${live ? "border-[1.5px] border-magenta" : ""} ${
-        isPast(session, now) ? "opacity-60" : ""
-      }`}
+      className={`card card-link relative flex items-center gap-3 ${
+        live ? "border-[1.5px] border-magenta" : ""
+      } ${isPast(session, now) ? "opacity-60" : ""}`}
     >
       <div className="min-w-0 flex-1 space-y-1">
         {live && <Badge tone="live">{t("common.liveNow")}</Badge>}
@@ -108,7 +111,8 @@ export function SessionCard({
           )}
         </p>
         <h3 className="text-base leading-[1.3] font-bold">
-          <Link to={details} className="block hover:underline">
+          {/* Covers the card; the other controls sit above it. */}
+          <Link to={details} className="stretched">
             {session.title}
           </Link>
         </h3>
@@ -120,7 +124,7 @@ export function SessionCard({
             // The ::after enlarges the tap target without making the line taller.
             <Link
               to={roomPath(event.slug, room.code)}
-              className="relative inline-flex items-center gap-1 text-[12.5px] text-muted after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-ink hover:underline"
+              className="relative z-10 inline-flex items-center gap-1 text-[12.5px] text-muted after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-ink hover:underline"
             >
               <PinIcon className="size-3.5 shrink-0" />
               {roomText}
@@ -135,7 +139,7 @@ export function SessionCard({
           {files > 0 && (
             <Link
               to={details}
-              className="chip chip-room relative after:absolute after:inset-x-0 after:-inset-y-2.5"
+              className="chip chip-room relative z-10 after:absolute after:inset-x-0 after:-inset-y-2.5"
             >
               <FileIcon className="size-3.5" />
               {tn("materials.count", files)}
@@ -147,7 +151,7 @@ export function SessionCard({
         )}
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1.5">
+      <div className="relative z-10 flex shrink-0 flex-col gap-1.5">
         <FavoriteButton
           target={{ session_id: session.id }}
           name={session.title}

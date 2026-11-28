@@ -1,7 +1,13 @@
 import { Link, useParams } from "react-router-dom";
 import type { Speaker } from "../../api/types";
 import { AppHeader } from "../../components/AppHeader";
-import { ArrowLeftIcon, HeartIcon, NavigationIcon, PinIcon } from "../../components/icons";
+import {
+  ArrowLeftIcon,
+  ChevronRightIcon,
+  HeartIcon,
+  NavigationIcon,
+  PinIcon,
+} from "../../components/icons";
 import { Badge, EmptyState } from "../../components/ui";
 import { useI18n } from "../../lib/i18n";
 import { speakerKey } from "../../lib/speakers";
@@ -127,36 +133,45 @@ export function SessionPage() {
   return (
     <>
       <AppHeader
+        back={{ to: `/e/${event.slug}/schedule`, label: t("nav.schedule") }}
         eyebrow={`${day} · ${time}`}
         title={session.title}
         meta={t("schedule.timesIn", {
           zone: zoneAbbreviation(session.starts_at, event.timezone),
         })}
       />
-      <div className="mx-auto max-w-3xl space-y-4 px-5 pt-1">
-        {back}
-        <div className="flex flex-wrap items-center gap-2">
-          {isLive(session, now) && <Badge tone="live">{t("common.liveNow")}</Badge>}
-          {session.track && <span className="chip chip-track">{session.track}</span>}
+      <div className="mx-auto max-w-3xl space-y-4 px-5 pt-3">
+        {(isLive(session, now) || session.track) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {isLive(session, now) && <Badge tone="live">{t("common.liveNow")}</Badge>}
+            {session.track && <span className="chip chip-track">{session.track}</span>}
+          </div>
+        )}
+        <div className={`card relative flex items-center gap-3 ${room ? "card-link" : ""}`}>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-magenta-tint text-magenta-700">
+            <PinIcon />
+          </span>
+          <p className="min-w-0 flex-1 text-sm font-semibold">
+            {room ? (
+              <Link to={roomPath(event.slug, room.code)} className="stretched">
+                {room.code} · {room.name}
+              </Link>
+            ) : (
+              session.room_label_raw || t("schedule.roomTba")
+            )}
+            {room?.location_text && (
+              <span className="block text-[12.5px] font-normal text-muted">
+                {room.location_text}
+              </span>
+            )}
+          </p>
+          {room && <ChevronRightIcon className="size-5 shrink-0 text-muted" />}
         </div>
-        <p className="flex items-center gap-2 text-sm">
-          <PinIcon className="size-4 shrink-0 text-magenta" />
-          {room ? (
-            <Link
-              to={roomPath(event.slug, room.code)}
-              className="py-2 font-semibold hover:underline"
-            >
-              {room.code} · {room.name}
-            </Link>
-          ) : (
-            session.room_label_raw || t("schedule.roomTba")
-          )}
-        </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <button
             aria-pressed={saved}
             disabled={toggle.isPending}
-            className={`${saved ? "btn-primary" : "btn-outline"} min-h-12 flex-1`}
+            className={`${saved ? "btn-primary" : "btn-outline"} min-h-12`}
             onClick={() => {
               if (!saved) askForNotificationsOnce();
               toggle.mutate({ target: { session_id: session.id }, on: !saved });
@@ -168,7 +183,7 @@ export function SessionPage() {
           {room && (
             <Link
               to={event.has_map ? wayPath(event.slug, room.code) : roomPath(event.slug, room.code)}
-              className="btn-dark min-h-12 flex-1"
+              className="btn-dark min-h-12"
             >
               <NavigationIcon className="size-4" />
               {event.has_map ? t("common.showOnMap") : t("common.viewRoom")}

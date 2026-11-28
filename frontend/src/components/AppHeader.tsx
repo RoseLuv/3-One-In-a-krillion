@@ -11,6 +11,7 @@ export function AppHeader({
   action,
   children,
   width = "max-w-3xl",
+  back,
 }: {
   eyebrow?: string;
   title: string;
@@ -19,26 +20,32 @@ export function AppHeader({
   children?: ReactNode;
   /** Matches the width of the content below. */
   width?: string;
+  /** Where the round back button leads on phones. Defaults to the list of events. */
+  back?: { to: string; label: string };
 }) {
   const { t } = useI18n();
   return (
     <header>
-      <div className={`mx-auto px-5 pt-2 pb-1 md:pt-5 ${width}`}>
-        {/* The way back to the home page. On wider screens the sidebar has it. */}
-        <Link
-          to="/"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink md:hidden"
-        >
-          <ArrowLeftIcon className="size-4" />
-          {t("common.allEvents")}
-        </Link>
+      <div className={`mx-auto animate-rise px-5 pt-4 pb-1 md:pt-6 ${width}`}>
+        {/* On wider screens the sidebar already leads back. */}
+        <div className="mb-3 flex items-start justify-between gap-3 md:hidden">
+          <Link
+            to={back?.to ?? "/"}
+            aria-label={back?.label ?? t("common.allEvents")}
+            title={back?.label ?? t("common.allEvents")}
+            className="icon-btn"
+          >
+            <ArrowLeftIcon />
+          </Link>
+          {action}
+        </div>
         <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1.5">
             {eyebrow && <p className="eyebrow">{eyebrow}</p>}
             <h1 className="screen-title">{title}</h1>
             {meta && <p className="text-[12.5px] text-muted">{meta}</p>}
           </div>
-          {action}
+          {action && <div className="hidden md:block">{action}</div>}
         </div>
         {children}
       </div>

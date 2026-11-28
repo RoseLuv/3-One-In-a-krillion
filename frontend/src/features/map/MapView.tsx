@@ -71,7 +71,8 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-3 px-5 pt-3 md:pt-5">
+    // Sized to the space above the navigation bar, so nothing covers the map.
+    <div className="mx-auto flex h-[calc(100dvh-7rem)] min-h-[38rem] max-w-7xl animate-rise flex-col gap-2.5 px-4 pt-3 md:h-[calc(100dvh-2rem)] md:pt-5">
       <h1 className="sr-only">{t("map.title")}</h1>
       <form
         role="search"
@@ -88,23 +89,23 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted" />
           <input
             type="search"
-            className="input min-h-12 rounded-[14px] pl-11"
+            className="input rounded-full pl-11 shadow-soft"
             placeholder={t("map.search")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
       </form>
-      <div className="flex gap-2 overflow-x-auto py-1">
+      <div className="-my-1 flex shrink-0 gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
         {destinations.map((room) => (
           <button
             key={room.id}
             aria-pressed={room.code === selected}
             onClick={() => select(room.code)}
-            className={`min-h-11 shrink-0 rounded-full border px-4 text-[13px] font-semibold ${
+            className={`min-h-11 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition-all active:scale-95 ${
               room.code === selected
                 ? "border-magenta bg-magenta text-white"
-                : "border-line bg-white"
+                : "border-line bg-white hover:border-violet-line"
             }`}
           >
             {room.name}
@@ -152,23 +153,29 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
           />
           {t("map.live")}
         </p>
-        <div className="on-plum ml-auto">
+        <div className="on-plum ml-auto [&_button]:min-h-9 [&_button]:min-w-12">
           <MapToggle mode={mode} onChange={setMode} />
         </div>
       </div>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        {mode === "2d" ? (
-          // Keyed so zoom resets when the floor changes.
-          <Map2D key={plan.id} {...props} />
-        ) : (
-          <Suspense fallback={<Loading label={t("map.loading3d")} />}>
-            <Map3D key={plan.id} {...props} metersPerPx={plan.meters_per_px} />
-          </Suspense>
-        )}
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:grid-rows-[minmax(0,1fr)]">
+        {/* Both views are made to fill whatever height is left. */}
+        <div
+          className={`min-h-48 flex-1 [&>div]:h-full [&>div>svg]:h-full ${
+            mode === "2d" ? "[&>div>svg]:pr-12" : ""
+          }`}
+        >
+          {mode === "2d" ? (
+            // Keyed so zoom resets when the floor changes.
+            <Map2D key={plan.id} {...props} />
+          ) : (
+            <Suspense fallback={<Loading label={t("map.loading3d")} />}>
+              <Map3D key={plan.id} {...props} metersPerPx={plan.meters_per_px} />
+            </Suspense>
+          )}
+        </div>
         {selectedRoom ? (
-          // A bottom sheet over the map on phones, above the navigation bar.
-          <aside className="fixed inset-x-3 bottom-[calc(90px+env(safe-area-inset-bottom))] z-20 mx-auto max-h-[55vh] max-w-md overflow-y-auto rounded-[22px] border border-line bg-white p-5 shadow-[0_14px_34px_rgba(42,11,51,.18)] md:bottom-3 md:left-60 xl:static xl:max-h-[65vh] xl:max-w-none xl:shadow-none">
+          <aside className="max-h-[52%] shrink-0 overflow-y-auto rounded-panel border border-line-soft bg-white p-4 shadow-lift xl:max-h-full">
             <RoomPanel
               room={selectedRoom}
               from={startRoom}
@@ -177,13 +184,13 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
             />
           </aside>
         ) : (
-          <aside className="rounded-panel border border-line bg-white p-5 text-center">
+          <aside className="shrink-0 rounded-panel border border-line-soft bg-white p-4 text-center shadow-soft xl:self-start">
             <p className="section-title">{t("map.tapRoom")}</p>
             <p className="mt-1 text-[13px] text-muted">{t("map.tapRoomHint")}</p>
           </aside>
         )}
       </div>
-      <p className="text-center text-xs text-muted">
+      <p className="shrink-0 text-center text-[11px] text-muted">
         {t("schedule.timesIn", { zone: zoneAbbreviation(now, event.timezone) })}
       </p>
     </div>

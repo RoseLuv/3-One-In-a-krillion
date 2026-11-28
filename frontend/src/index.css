@@ -10,7 +10,7 @@
   --color-ink: #2a0f2e;
   --color-muted: #6e5a72;
   --color-muted-2: #4b3a5e;
-  --color-ground: #fdf6fa;
+  --color-ground: #fbf5f9;
   --color-line: #eeddea;
   --color-line-soft: #f3e6f0;
   --color-plum-line: #5a2f63;
@@ -27,15 +27,31 @@
   --color-violet-tint: #f1eafd;
   --color-violet-line: #dccbf7;
 
-  --radius-chip: 8px;
-  --radius-control: 12px;
-  --radius-card: 18px;
-  --radius-panel: 20px;
+  --radius-chip: 999px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-panel: 24px;
+
+  /* Depth is tinted plum, so it never looks grey on the pink ground. */
+  --shadow-soft: 0 1px 2px rgba(42, 11, 51, 0.05), 0 6px 18px -6px rgba(42, 11, 51, 0.1);
+  --shadow-lift: 0 2px 4px rgba(42, 11, 51, 0.06), 0 16px 32px -10px rgba(42, 11, 51, 0.2);
+  --shadow-float: 0 18px 40px -8px rgba(42, 11, 51, 0.38);
+  --shadow-magenta: 0 8px 18px -6px rgba(200, 19, 122, 0.55);
+
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
 }
 
 @layer base {
   body {
     @apply bg-ground font-sans text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
   button:not(:disabled),
   select:not(:disabled),
@@ -49,6 +65,49 @@
   .on-plum :focus-visible {
     outline-color: var(--color-pink-on-dark);
   }
+  ::selection {
+    background: var(--color-magenta-tint);
+    color: var(--color-ink);
+  }
+
+  /* One arrow for every dropdown, in place of the browser's own. */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e5a72' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+    padding-right: 2.25rem !important;
+    text-overflow: ellipsis;
+  }
+
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+    border: 1px solid var(--color-violet-line);
+    border-radius: var(--radius-control);
+    background: var(--color-violet-tint);
+    padding: 0 1rem;
+    font-weight: 600;
+    color: var(--color-violet-700);
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--color-magenta);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
@@ -57,43 +116,59 @@
   .btn-dark,
   .btn-outline,
   .btn-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-5 py-2 text-sm font-semibold transition-all duration-150 select-none hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply border-magenta bg-magenta text-white hover:border-magenta-700 hover:bg-magenta-700;
+    @apply border-magenta bg-magenta text-white shadow-magenta hover:border-magenta-700 hover:bg-magenta-700;
   }
   .btn-secondary {
-    @apply border-violet-line bg-violet-tint text-violet-700 hover:border-violet;
+    @apply border-violet-line bg-violet-tint text-violet-700 hover:border-violet hover:shadow-soft;
   }
   .btn-dark {
-    @apply border-plum-900 bg-plum-900 text-white hover:bg-plum-800;
+    @apply border-plum-900 bg-plum-900 text-white shadow-soft hover:bg-plum-800 hover:shadow-lift;
   }
   .btn-outline {
-    @apply border-line bg-white text-ink hover:border-muted;
+    @apply border-line bg-white text-ink shadow-soft hover:border-violet-line hover:shadow-lift;
   }
   .btn-danger {
-    @apply border-red-300 bg-white text-red-700 hover:bg-red-50;
+    @apply border-red-200 bg-white text-red-700 hover:border-red-300 hover:bg-red-50;
+  }
+
+  /* A round 44px button that holds only an icon. */
+  .icon-btn {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink shadow-soft transition-all duration-150 hover:-translate-y-px hover:border-violet-line hover:shadow-lift active:translate-y-0 active:scale-95;
   }
 
   .input {
-    @apply min-h-11 w-full rounded-control border border-line bg-white px-3 py-2 text-sm focus:border-violet focus:ring-2 focus:ring-violet-line focus:outline-none;
+    @apply min-h-12 w-full rounded-control border border-line bg-white px-3.5 py-2 text-sm transition-shadow hover:border-violet-line focus:border-violet focus:ring-4 focus:ring-violet-tint focus:outline-none;
   }
   .card {
-    @apply rounded-card border border-line bg-white p-3.5;
+    @apply rounded-card border border-line-soft bg-white p-4 shadow-soft;
+  }
+  /* A card that is itself a link, or holds one that covers it. */
+  .card-link {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-line hover:shadow-lift active:translate-y-0 active:scale-[0.99];
+  }
+  /* Makes a link cover its nearest positioned parent, so the whole card is tappable. */
+  .stretched {
+    @apply after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-violet;
   }
 
   .eyebrow {
     @apply text-xs font-semibold tracking-[0.08em] text-magenta-700 uppercase;
   }
   .screen-title {
-    @apply font-display text-[30px] leading-[1.05] font-extrabold md:text-[34px];
+    @apply font-display text-[32px] leading-[1.05] font-extrabold tracking-[-0.01em] md:text-[36px];
   }
   .section-title {
     @apply font-display text-[21px] leading-tight font-extrabold;
   }
+  .text-link {
+    @apply inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-violet-700 hover:underline;
+  }
 
   .chip {
-    @apply inline-flex items-center gap-1 rounded-chip px-2 py-1 text-xs font-semibold;
+    @apply inline-flex items-center gap-1 rounded-chip px-2.5 py-1 text-xs font-semibold;
   }
   .chip-room {
     @apply bg-magenta-tint text-magenta-700;
@@ -103,7 +178,7 @@
   }
   /* A 36px chip. The ::after keeps a 44px tap target around it (buttons only). */
   .filter-chip {
-    @apply relative h-9 shrink-0 rounded-[18px] border border-line bg-white px-3 text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-1;
+    @apply relative h-9 shrink-0 rounded-[18px] border border-line bg-white px-3.5 text-sm font-medium shadow-soft transition-colors after:absolute after:inset-x-0 after:-inset-y-1 hover:border-violet-line;
   }
   /* A <select> cannot have ::after, so it is drawn at the full 44px. */
   select.filter-chip {

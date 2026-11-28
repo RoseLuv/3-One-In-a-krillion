@@ -1,7 +1,13 @@
 import { Link } from "react-router-dom";
 import type { Material, MaterialKind } from "../../api/types";
 import { AppHeader } from "../../components/AppHeader";
-import { FileIcon, ImageIcon, LinkIcon, PlayIcon } from "../../components/icons";
+import {
+  ArrowRightIcon,
+  FileIcon,
+  ImageIcon,
+  LinkIcon,
+  PlayIcon,
+} from "../../components/icons";
 import { EmptyState } from "../../components/ui";
 import { useI18n } from "../../lib/i18n";
 import { formatShortDay, formatTime, dayKey } from "../../lib/time";
@@ -27,9 +33,9 @@ export function MaterialList({ materials }: { materials: Material[] }) {
               href={material.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-14 items-center gap-3 rounded-[14px] border border-violet-line bg-violet-tint p-2.5 hover:border-violet"
+              className="card card-link flex min-h-16 items-center gap-3 p-3"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-violet text-white">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-violet text-white">
                 <Icon />
               </span>
               <span className="min-w-0 flex-1">
@@ -40,6 +46,7 @@ export function MaterialList({ materials }: { materials: Material[] }) {
                   {t(`materials.kind.${material.kind}`)}
                 </span>
               </span>
+              <ArrowRightIcon className="size-4 shrink-0 -rotate-45 text-muted" />
               <span className="sr-only">{t("materials.newTab")}</span>
             </a>
           </li>

@@ -1,7 +1,18 @@
 import { Link } from "react-router-dom";
 import type { Session } from "../../api/types";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
-import { ArrowLeftIcon, CheckIcon, NavigationIcon, PinIcon } from "../../components/icons";
+import { Confetti, Orbit } from "../../components/Decor";
+import {
+  ArrowLeftIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  GridIcon,
+  HeartIcon,
+  MapIcon,
+  NavigationIcon,
+  PinIcon,
+} from "../../components/icons";
 import { EmptyState, ErrorNote } from "../../components/ui";
 import { useI18n } from "../../lib/i18n";
 import { useDone } from "../../lib/readiness";
@@ -30,35 +41,28 @@ function useRoomText() {
     (session.room_label_raw || t("schedule.roomTba"));
 }
 
-function TopBar({ onPlum = false, live }: { onPlum?: boolean; live?: string }) {
+function TopBar({ onPlum = false }: { onPlum?: boolean }) {
   const { event } = useEventData();
   const { t } = useI18n();
   return (
-    <div className="space-y-1">
+    <div className="flex items-center gap-3">
       <Link
         to="/"
-        className={`inline-flex min-h-11 items-center gap-1.5 text-sm md:hidden ${
-          onPlum ? "text-on-dark-muted" : "text-muted"
-        }`}
+        aria-label={t("common.allEvents")}
+        title={t("common.allEvents")}
+        className={
+          onPlum
+            ? "flex size-11 shrink-0 items-center justify-center rounded-full bg-plum-800 transition-colors hover:bg-plum-line md:hidden"
+            : "icon-btn md:hidden"
+        }
       >
-        <ArrowLeftIcon className="size-4" />
-        {t("common.allEvents")}
+        <ArrowLeftIcon />
       </Link>
-      <div className="flex items-center gap-3">
-        <p className="min-w-0 flex-1 truncate text-sm font-bold tracking-[0.04em] uppercase">
-          <span aria-hidden className={onPlum ? "text-pink-on-dark" : "text-magenta"}>
-            »{" "}
-          </span>
-          {event.name}
-        </p>
-        {live && (
-          <span className="shrink-0 rounded-full bg-magenta px-3 py-1.5 text-[11px] font-bold text-white uppercase">
-            {live}
-          </span>
-        )}
-        <div className="md:hidden">
-          <LanguageSwitcher variant={onPlum ? "on-plum" : "light"} />
-        </div>
+      <p className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight font-bold tracking-[0.04em] uppercase">
+        {event.name}
+      </p>
+      <div className="md:hidden">
+        <LanguageSwitcher variant={onPlum ? "on-plum" : "light"} />
       </div>
     </div>
   );
@@ -79,23 +83,8 @@ function Hero({ day, sessions }: { day: string; sessions: Session[] }) {
       : formatDay(event.starts_on ?? day);
 
   return (
-    <section className="relative overflow-hidden rounded-panel bg-plum-900 p-5 text-white">
-      <svg
-        aria-hidden
-        viewBox="0 0 120 120"
-        className="pointer-events-none absolute -top-8 -right-8 size-40"
-      >
-        <circle cx="60" cy="60" r="58" fill="#c8137a" />
-        <circle
-          cx="60"
-          cy="60"
-          r="42"
-          fill="none"
-          stroke="#ff8fcb"
-          strokeWidth="1.5"
-          strokeDasharray="2 5"
-        />
-      </svg>
+    <section className="relative overflow-hidden rounded-panel bg-plum-900 p-5 text-white shadow-lift">
+      <Orbit className="-top-12 -right-12 size-44" />
       <div className="relative space-y-3">
         <p className="eyebrow text-pink-on-dark">{t("today.yourEvent")}</p>
         <h1 className="max-w-[75%] font-display text-[34px] leading-[1.02] font-extrabold break-words">
@@ -149,14 +138,16 @@ function GetReady() {
           {
             label: t("today.pickSessions"),
             to: "schedule",
+            Icon: HeartIcon,
             done: choices.every((slot) => slot.some((s) => sessionIds.has(s.id))),
           },
         ]
       : []),
-    { label: t("today.addCalendar"), to: "favorites", done: calendar },
+    { label: t("today.addCalendar"), to: "favorites", Icon: CalendarIcon, done: calendar },
     {
       label: event.has_map ? t("today.checkRoute") : t("today.checkRooms"),
       to: event.has_map ? "map" : "rooms",
+      Icon: event.has_map ? MapIcon : GridIcon,
       done: route,
     },
   ];
@@ -165,26 +156,32 @@ function GetReady() {
     <section className="space-y-2">
       <header className="flex items-baseline justify-between">
         <h2 className="section-title">{t("today.getReady")}</h2>
-        <p className="text-xs font-semibold text-magenta-700">
+        <p className="chip chip-room">
           {steps.filter((s) => s.done).length} / {steps.length}
         </p>
       </header>
-      <ol className="flex gap-2">
-        {steps.map((step, index) => (
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-line">
+        <div
+          className="h-full rounded-full bg-violet transition-all duration-500"
+          style={{ width: `${(steps.filter((s) => s.done).length / steps.length) * 100}%` }}
+        />
+      </div>
+      <ol className="flex gap-2.5 pt-1">
+        {steps.map((step) => (
           <li key={step.to} className="flex flex-1">
             <Link
               to={`/e/${event.slug}/${step.to}`}
-              className={`flex min-h-28 flex-1 flex-col justify-between gap-2 rounded-card border p-3 ${
-                step.done ? "border-violet-line bg-violet-tint" : "border-line bg-white"
+              className={`card-link flex min-h-28 flex-1 flex-col justify-between gap-3 rounded-card border p-3 shadow-soft ${
+                step.done ? "border-violet-line bg-violet-tint" : "border-line-soft bg-white"
               }`}
             >
               <span
                 aria-hidden
-                className={`flex size-8 items-center justify-center rounded-full text-sm font-bold ${
+                className={`flex size-10 items-center justify-center rounded-[14px] ${
                   step.done ? "bg-violet text-white" : "bg-magenta-tint text-magenta-700"
                 }`}
               >
-                {step.done ? <CheckIcon className="size-4" /> : index + 1}
+                {step.done ? <CheckIcon /> : <step.Icon />}
               </span>
               <span className="text-[13px] leading-snug font-semibold">
                 {step.label}
@@ -208,15 +205,13 @@ function DayOverview({ day, sessions }: { day: string; sessions: Session[] }) {
     <section className="space-y-2">
       <header className="flex items-center justify-between gap-2">
         <h2 className="section-title">{t("schedule.title")}</h2>
-        <Link
-          to={`/e/${event.slug}/schedule`}
-          className="inline-flex min-h-11 items-center text-[13px] font-semibold text-violet-700 underline"
-        >
+        <Link to={`/e/${event.slug}/schedule`} className="text-link">
           {t("today.fullSchedule")}
+          <ChevronRightIcon className="size-4" />
         </Link>
       </header>
       <h3 className="sr-only">{formatDay(day)}</h3>
-      <ol className="card divide-y divide-line-soft py-1">
+      <ol className="card divide-y divide-line-soft overflow-hidden p-0">
         {groupByStart(sessions).map((slot) => {
           const picked = slot.filter((s) => sessionIds.has(s.id));
           const single = slot.length === 1 ? slot[0] : picked.length === 1 ? picked[0] : null;
@@ -224,9 +219,9 @@ function DayOverview({ day, sessions }: { day: string; sessions: Session[] }) {
             <li key={slot[0].id}>
               <Link
                 to={single ? sessionPath(event.slug, single.id) : `/e/${event.slug}/schedule`}
-                className="flex min-h-12 gap-3 py-2.5"
+                className="flex min-h-14 items-center gap-3 px-3.5 py-3 transition-colors hover:bg-magenta-faint"
               >
-                <span className="w-12 shrink-0 text-[13px] font-bold text-magenta-700">
+                <span className="shrink-0 rounded-[10px] bg-magenta-tint px-2 py-1.5 text-[13px] font-bold text-magenta-700">
                   {formatTime(slot[0].starts_at, event.timezone)}
                 </span>
                 {single ? (
@@ -249,6 +244,7 @@ function DayOverview({ day, sessions }: { day: string; sessions: Session[] }) {
                     </span>
                   </span>
                 )}
+                <ChevronRightIcon className="size-4 shrink-0 text-muted" />
               </Link>
             </li>
           );
@@ -266,11 +262,9 @@ function SharedFiles() {
       <header className="flex items-center justify-between gap-2">
         <h2 className="section-title">{t("materials.title")}</h2>
         {materials.length > 0 && (
-          <Link
-            to={`/e/${event.slug}/materials`}
-            className="inline-flex min-h-11 items-center text-[13px] font-semibold text-violet-700 underline"
-          >
+          <Link to={`/e/${event.slug}/materials`} className="text-link">
             {t("materials.all")} ({materials.length})
+            <ChevronRightIcon className="size-4" />
           </Link>
         )}
       </header>
@@ -361,7 +355,11 @@ function During({ now }: { now: Date }) {
 
   return (
     <>
-      <h1 className="font-display text-[28px] leading-[1.08] font-extrabold">
+      <p className="inline-flex items-center gap-2 rounded-full bg-magenta px-3.5 py-1.5 text-[11px] font-bold text-white uppercase shadow-magenta">
+        <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-white" />
+        {t("today.live", { time: formatTime(now, event.timezone) })}
+      </p>
+      <h1 className="font-display text-[30px] leading-[1.08] font-extrabold">
         {t(greeting)}
         <span className="block text-magenta">
           {t(
@@ -375,7 +373,10 @@ function During({ now }: { now: Date }) {
       </h1>
 
       {current && (
-        <Link to={sessionPath(event.slug, current.id)} className="card flex items-center gap-3">
+        <Link
+          to={sessionPath(event.slug, current.id)}
+          className="card card-link flex items-center gap-3.5 border-magenta"
+        >
           <ProgressRing session={current} now={now} />
           <span className="min-w-0 flex-1 space-y-0.5">
             <span className="block text-[11px] font-bold text-magenta-700 uppercase">
@@ -393,7 +394,7 @@ function During({ now }: { now: Date }) {
       )}
 
       {nextSlot.length > 0 && (
-        <section className="on-plum overflow-hidden rounded-panel bg-plum-900 text-white">
+        <section className="on-plum overflow-hidden rounded-panel bg-plum-900 text-white shadow-lift">
           {nextRoom && (
             <div className="border-b border-plum-line px-4 pt-3 pb-2">
               <MiniMap code={nextRoom.code} from={fromRoom?.code ?? null} />
@@ -473,24 +474,6 @@ function During({ now }: { now: Date }) {
   );
 }
 
-/** Decorative only. */
-function Confetti() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 100 100"
-      className="pointer-events-none absolute right-3 bottom-3 size-28"
-    >
-      <circle cx="18" cy="14" r="4" fill="#ff8fcb" />
-      <rect x="60" y="8" width="12" height="12" rx="2" fill="#c8137a" transform="rotate(20 66 14)" />
-      <circle cx="84" cy="46" r="6" fill="#ff8fcb" />
-      <rect x="22" y="50" width="22" height="7" rx="3.5" fill="#dccbf7" transform="rotate(-35 33 53)" />
-      <circle cx="62" cy="80" r="4" fill="#c8137a" />
-      <path d="M84 72l8 14H76z" fill="#6d28d9" />
-    </svg>
-  );
-}
-
 function DayRecap({ day, sessions }: { day: string; sessions: Session[] }) {
   const { event } = useEventData();
   const { sessionIds } = useFavorites();
@@ -510,8 +493,8 @@ function DayRecap({ day, sessions }: { day: string; sessions: Session[] }) {
             <li key={session.id} className="flex w-40 shrink-0">
               <Link
                 to={sessionPath(event.slug, session.id)}
-                className={`flex flex-1 flex-col gap-1 rounded-[14px] border p-3 ${
-                  picked ? "border-magenta bg-magenta text-white" : "border-line bg-white"
+                className={`card-link flex flex-1 flex-col gap-1 rounded-card border p-3.5 shadow-soft ${
+                  picked ? "border-magenta bg-magenta text-white" : "border-line-soft bg-white"
                 }`}
               >
                 <span className="text-xs font-bold">
@@ -569,14 +552,8 @@ export function EventHome() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-5 pt-2 md:pt-5">
-      <TopBar
-        live={
-          phase === "during"
-            ? t("today.live", { time: formatTime(now, event.timezone) })
-            : undefined
-        }
-      />
+    <div className="mx-auto max-w-3xl animate-rise space-y-5 px-5 pt-4 md:pt-6">
+      <TopBar />
       {phase === "during" ? (
         <>
           <During now={now} />

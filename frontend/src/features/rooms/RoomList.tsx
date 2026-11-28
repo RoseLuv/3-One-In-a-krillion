@@ -17,6 +17,7 @@ import { markDone } from "../../lib/readiness";
 import { useNow } from "../../lib/useNow";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { roomPath, useEventData } from "../schedule/eventData";
+import { NowNextBar } from "../schedule/NowNextBar";
 
 type SlotState = "ended" | "now" | "next" | "later";
 
@@ -51,7 +52,9 @@ function RoomCard({ room, sessions, now }: { room: Room; sessions: Session[]; no
   };
 
   return (
-    <article className={`card ${live ? "border-[1.5px] border-magenta" : ""}`}>
+    <article
+      className={`card card-link relative ${live ? "border-[1.5px] border-magenta" : ""}`}
+    >
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <p className="flex flex-wrap items-center gap-2">
@@ -59,7 +62,7 @@ function RoomCard({ room, sessions, now }: { room: Room; sessions: Session[]; no
             {live && <Badge tone="live">Live</Badge>}
           </p>
           <h2 className="text-[17px] font-bold">
-            <Link to={roomPath(event.slug, room.code)} className="block hover:underline">
+            <Link to={roomPath(event.slug, room.code)} className="stretched">
               {room.name}
             </Link>
           </h2>
@@ -70,7 +73,9 @@ function RoomCard({ room, sessions, now }: { room: Room; sessions: Session[]; no
             </p>
           )}
         </div>
-        <FavoriteButton target={{ room_id: room.id }} name={room.name} variant="tile" />
+        <div className="relative z-10">
+          <FavoriteButton target={{ room_id: room.id }} name={room.name} variant="tile" />
+        </div>
       </header>
 
       <div className="mt-3 border-t border-line-soft pt-2">
@@ -140,6 +145,7 @@ export function RoomList() {
         </label>
       </AppHeader>
       <div className="mx-auto max-w-5xl space-y-3 px-5 pt-3">
+        <NowNextBar now={now} />
         {rooms.length === 0 ? (
           <EmptyState>No rooms have been added yet.</EmptyState>
         ) : (

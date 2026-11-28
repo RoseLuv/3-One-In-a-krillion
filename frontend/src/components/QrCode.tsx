@@ -80,7 +80,7 @@ export function QrCodeButton({
         className={`flex size-11 shrink-0 items-center justify-center rounded-full border ${
           variant === "on-plum"
             ? "border-plum-line hover:bg-plum-800"
-            : "border-line bg-white text-ink hover:border-magenta"
+            : "border-line bg-white text-ink shadow-soft hover:border-violet-line hover:shadow-lift"
         }`}
       >
         <QrIcon />

@@ -52,6 +52,7 @@ const en = {
   "nav.schedule": "Schedule",
 
   "home.organiser": "Organiser area",
+  "home.today": "Today",
   "home.empty": "No events are published yet.",
   "home.description": "Live schedule, rooms and floor plans for published events.",
 
@@ -119,7 +120,7 @@ const en = {
   "panel.emptyNow": "Nothing on right now.",
   "panel.emptyNext": "Nothing else scheduled.",
 
-  "fav.title": "My favorites",
+  "fav.title": "Saved",
   "fav.roomsFollowed": "Rooms you follow",
   "fav.sessionsOn": "Sessions · {day}",
   "fav.empty": "Tap the heart on a session or room to collect it here.",
@@ -249,6 +250,7 @@ const sk: Record<MessageKey, string> = {
   "nav.schedule": "Program",
 
   "home.organiser": "Zóna organizátora",
+  "home.today": "Dnes",
   "home.empty": "Zatiaľ nie je zverejnené žiadne podujatie.",
   "home.description": "Živý program, miestnosti a plány podlaží pre zverejnené podujatia.",
 
@@ -316,7 +318,7 @@ const sk: Record<MessageKey, string> = {
   "panel.emptyNow": "Teraz nič neprebieha.",
   "panel.emptyNext": "Nič ďalšie nie je naplánované.",
 
-  "fav.title": "Moje obľúbené",
+  "fav.title": "Uložené",
   "fav.roomsFollowed": "Miestnosti, ktoré sledujete",
   "fav.sessionsOn": "Prednášky · {day}",
   "fav.empty": "Kliknutím na srdiečko pri prednáške alebo miestnosti ich pridáte sem.",
@@ -426,6 +428,7 @@ const PLURALS: Record<Locale, Record<string, PluralForms>> = {
   en: {
     "rooms.count": { one: "{count} room", other: "{count} rooms" },
     "materials.count": { one: "{count} link", other: "{count} links" },
+    "home.inDays": { one: "In {count} day", other: "In {count} days" },
     "parallel.header": {
       one: "{time} · {count} session",
       other: "{time} · {count} sessions at once · choose one",
@@ -433,6 +436,12 @@ const PLURALS: Record<Locale, Record<string, PluralForms>> = {
     "fav.included": { one: "{count} session included", other: "{count} sessions included" },
   },
   sk: {
+    "home.inDays": {
+      one: "O {count} deň",
+      few: "O {count} dni",
+      many: "O {count} dňa",
+      other: "O {count} dní",
+    },
     "materials.count": {
       one: "{count} odkaz",
       few: "{count} odkazy",

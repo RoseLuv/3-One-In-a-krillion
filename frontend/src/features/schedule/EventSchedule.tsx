@@ -46,7 +46,7 @@ function ShareButton({ event }: { event: EventDetail }) {
       <button
         onClick={() => void share()}
         aria-label={t("common.share")}
-        className="flex size-11 items-center justify-center rounded-full border border-line bg-white hover:border-magenta"
+        className="icon-btn"
       >
         <ShareIcon />
       </button>
@@ -137,8 +137,10 @@ function DayPills({
             aria-selected={active}
             aria-label={formatDay(day)}
             onClick={() => onSelect(day)}
-            className={`flex min-h-[52px] min-w-14 flex-1 flex-col items-center justify-center rounded-[14px] border ${
-              active ? "border-magenta bg-magenta text-white" : "border-line bg-white"
+            className={`flex min-h-14 min-w-14 flex-1 flex-col items-center justify-center rounded-control border transition-all duration-150 active:scale-95 ${
+              active
+                ? "border-magenta bg-magenta text-white shadow-magenta"
+                : "border-line bg-white shadow-soft hover:border-violet-line"
             }`}
           >
             <span className="text-[11px] font-semibold uppercase">{weekday}</span>

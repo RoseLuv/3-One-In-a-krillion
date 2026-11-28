@@ -41,12 +41,12 @@ export function ParallelSlot({ slot, now }: { slot: Session[]; now: Date }) {
           return (
             <li
               key={session.id}
-              className={`flex min-w-0 flex-col gap-2 rounded-card border p-3 ${
+              className={`card-link relative flex min-h-40 min-w-0 flex-col gap-2 rounded-card border p-3 ${
                 picked
-                  ? "border-magenta bg-magenta text-white"
+                  ? "border-magenta bg-magenta text-white shadow-magenta"
                   : isLive(session, now)
-                    ? "border-[1.5px] border-magenta bg-white"
-                    : "border-line bg-white"
+                    ? "border-[1.5px] border-magenta bg-white shadow-soft"
+                    : "border-line bg-white shadow-soft"
               } ${isPast(session, now) ? "opacity-60" : ""}`}
             >
               <div className="flex items-start justify-between gap-1">
@@ -62,7 +62,7 @@ export function ParallelSlot({ slot, now }: { slot: Session[]; now: Date }) {
                   aria-label={t("parallel.choose", { title: session.title })}
                   disabled={choose.isPending}
                   onClick={() => pick(session)}
-                  className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center disabled:opacity-50"
+                  className="relative z-10 -mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center transition-transform hover:scale-110 active:scale-90 disabled:opacity-50"
                 >
                   <span
                     className={`flex size-6 items-center justify-center rounded-full border-2 ${
@@ -80,7 +80,7 @@ export function ParallelSlot({ slot, now }: { slot: Session[]; now: Date }) {
               )}
               <Link
                 to={sessionPath(event.slug, session.id)}
-                className="mt-auto block py-1 text-sm leading-snug font-bold break-words hover:underline"
+                className="stretched mt-auto block py-1 text-sm leading-snug font-bold break-words"
               >
                 {session.title}
               </Link>

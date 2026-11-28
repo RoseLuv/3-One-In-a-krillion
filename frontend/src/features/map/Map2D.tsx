@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { Drawing, RoomLayout, MapGeometry } from "../../api/types";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "../../components/icons";
 import { DrawingLayer } from "./DrawingLayer";
@@ -21,6 +22,21 @@ export interface MapProps {
   layouts?: Map<string, RoomLayout>;
 }
 
+function useSize(element: React.RefObject<SVGSVGElement | null>) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const target = element.current;
+    if (!target) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize({ width, height });
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [element]);
+  return size;
+}
+
 /** The floor drawing with room polygons on top. */
 export function Map2D({
   drawing,
@@ -37,7 +53,14 @@ export function Map2D({
     imageWidth,
     imageHeight,
   );
-  const fontSize = viewWidth / 60; // keeps labels the same size on screen while zooming
+  const { width: pixelWidth, height: pixelHeight } = useSize(svgRef);
+  // SVG units per screen pixel, so labels stay readable on any screen and zoom level.
+  const viewHeight = viewWidth * (imageHeight / imageWidth);
+  const unit =
+    pixelWidth && pixelHeight
+      ? Math.max(viewWidth / pixelWidth, viewHeight / pixelHeight)
+      : viewWidth / 360;
+  const fontSize = unit * 12;
 
   return (
     <div className="relative">

@@ -136,6 +136,15 @@ export function zoneAbbreviation(value: string | Date, timeZone: string): string
   return part?.value ?? timeZone;
 }
 
+/** The two parts of a calendar tile, such as "4" and "Dec". */
+export function dayAndMonth(day: string): { day: string; month: string } {
+  const noon = new Date(`${day}T12:00:00Z`);
+  return {
+    day: String(noon.getUTCDate()),
+    month: formatter(currentLocale, { timeZone: "UTC", month: "short" }).format(noon),
+  };
+}
+
 /** A compact day such as "Thu 4 Dec", from a YYYY-MM-DD calendar date. */
 export function formatShortDay(day: string): string {
   const { weekday, date } = dayParts(day);

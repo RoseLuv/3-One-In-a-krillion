@@ -54,7 +54,7 @@ export function EventWizard() {
       <aside className="border-b border-line bg-white p-3 lg:border-r lg:border-b-0">
         <Stepper event={event.data} step={step} onSelect={goTo} />
       </aside>
-      <main className="w-full max-w-6xl space-y-4 px-8 py-7 max-sm:px-4">
+      <main key={step} className="w-full max-w-6xl animate-rise space-y-4 px-8 py-7 max-sm:px-4">
         <header className="max-w-2xl space-y-1">
           <p className="text-xs font-semibold text-magenta-700">
             Step {stepNumber} of {STEPS.length}

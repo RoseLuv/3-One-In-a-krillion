@@ -82,19 +82,21 @@ export function RoomPanel({
   const next = upcoming.filter((s) => s.starts_at === upcoming[0]?.starts_at);
 
   return (
-    <section aria-label={t("panel.label", { name: room.name })} className="space-y-3">
+    <section aria-label={t("panel.label", { name: room.name })} className="space-y-2.5">
       {/* The drag handle closes the sheet. */}
       <button
         onClick={onClose}
         aria-label={t("panel.close")}
-        className="mx-auto -mt-3 flex h-8 w-24 items-center justify-center"
+        className="mx-auto -mt-3 flex h-7 w-24 items-center justify-center"
       >
         <span className="h-1 w-10 rounded-full bg-[#cdb8cf]" />
       </button>
       <header className="flex items-start gap-2">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <span className="chip chip-room">{room.code}</span>
-          <h2 className="font-display text-[22px] leading-tight font-extrabold">{room.name}</h2>
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 className="flex flex-wrap items-center gap-2 font-display text-xl leading-tight font-extrabold">
+            {room.name}
+            <span className="chip chip-room font-sans">{room.code}</span>
+          </h2>
           {room.location_text && (
             <p className="flex items-center gap-1.5 text-[13px] text-muted">
               <PinIcon className="size-4 shrink-0" />
@@ -110,7 +112,8 @@ export function RoomPanel({
           <ol className="space-y-1.5">
             {[
               { text: t("map.stepLeave", { name: from.name }), where: from.location_text },
-              { text: t("map.stepHead", { name: room.name }), where: room.location_text },
+              // The destination's location is already under its name above.
+              { text: t("map.stepHead", { name: room.name }), where: "" },
             ].map((step, index) => (
               <li key={index} className="flex gap-2.5 text-[13px]">
                 <span
@@ -131,7 +134,7 @@ export function RoomPanel({
           </p>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2">
+      <div className={from ? "hidden" : "grid grid-cols-2 gap-2"}>
         <Highlight
           label={t("common.now")}
           tone="now"

@@ -106,6 +106,15 @@ export const GlobeIcon = icon(
 );
 export const PlayIcon = icon(<path d="M6 4.5v15l13-7.5z" />);
 export const ArrowRightIcon = icon(<path d="M5 12h14M12 5l7 7-7 7" />);
+export const InboxIcon = icon(
+  <path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z" />,
+);
+export const EyeIcon = icon(
+  <>
+    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </>,
+);
 export const HomeIcon = icon(
   <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
 );

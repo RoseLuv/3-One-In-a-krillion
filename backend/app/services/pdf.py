@@ -1,6 +1,7 @@
 """PDF and image handling with PyMuPDF."""
 
 import asyncio
+import struct
 from dataclasses import dataclass
 
 import pymupdf
@@ -74,8 +75,10 @@ def _render_pdf_page(data: bytes, page_number: int) -> RenderedPlan:
 
 def _render_image(data: bytes) -> RenderedPlan:
     try:
-        profile = pymupdf.image_profile(data)
-        if not profile or profile["width"] * profile["height"] > MAX_SOURCE_PIXELS:
+        # pymupdf.image_profile() raises TypeError for any bytes in the installed PyMuPDF,
+        # so read the size from the file header before decoding.
+        size = _image_size(data)
+        if not size or size[0] * size[1] > MAX_SOURCE_PIXELS:
             raise DocumentError("The image is unreadable or too large.")
         pixmap = pymupdf.Pixmap(data)
         if pixmap.colorspace is not None and pixmap.colorspace.n > 3:  # CMYK
@@ -91,6 +94,28 @@ def _render_image(data: bytes) -> RenderedPlan:
         raise
     except Exception as exc:
         raise DocumentError("The image could not be read.") from exc
+
+
+def _image_size(data: bytes) -> tuple[int, int] | None:
+    """Width and height from a PNG or JPEG header, without decoding the pixels."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n") and data[12:16] == b"IHDR":
+        return struct.unpack(">II", data[16:24])
+    if data.startswith(b"\xff\xd8"):
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                return None
+            marker = data[i + 1]
+            if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:  # markers without length
+                i += 2
+                continue
+            length = struct.unpack(">H", data[i + 2 : i + 4])[0]
+            # SOF0-SOF15 carry the size, except DHT (C4), JPG (C8) and DAC (CC).
+            if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                height, width = struct.unpack(">HH", data[i + 5 : i + 9])
+                return width, height
+            i += 2 + length
+    return None
 
 
 def _extract_text(data: bytes) -> str:

@@ -115,3 +115,37 @@ async def extract_pdf_text(data: bytes) -> str:
     """Fallback for AI adapters whose model cannot read PDFs directly."""
     async with _lock:
         return await asyncio.to_thread(_extract_text, data)
+
+
+def _pixmap_png(pixmap: "pymupdf.Pixmap", max_side: int) -> bytes:
+    if pixmap.colorspace is not None and pixmap.colorspace.n > 3:  # CMYK
+        pixmap = pymupdf.Pixmap(pymupdf.csRGB, pixmap)
+    if pixmap.alpha:
+        pixmap = pymupdf.Pixmap(pixmap, 0)
+    longest = max(pixmap.width, pixmap.height)
+    if longest > max_side:
+        scale = max_side / longest
+        pixmap = pymupdf.Pixmap(pixmap, round(pixmap.width * scale), round(pixmap.height * scale))
+    return pixmap.tobytes("png")
+
+
+def _pdf_pages_png(data: bytes, max_pages: int, max_side: int) -> list[bytes]:
+    with _open_pdf(data) as document:
+        pages = []
+        for page in list(document)[:max_pages]:
+            zoom = TARGET_DPI / 72
+            pages.append(_pixmap_png(page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)), max_side))
+        return pages
+
+
+async def image_for_model(data: bytes, max_side: int) -> bytes:
+    """Shrink an image so a vision model accepts it. Coordinates stay valid because
+    the models work in normalized (0-1) image space."""
+    async with _lock:
+        return await asyncio.to_thread(lambda: _pixmap_png(pymupdf.Pixmap(data), max_side))
+
+
+async def pdf_pages_for_model(data: bytes, max_pages: int, max_side: int) -> list[bytes]:
+    """Render the first pages of a scanned PDF (one with no text layer) as PNGs."""
+    async with _lock:
+        return await asyncio.to_thread(_pdf_pages_png, data, max_pages, max_side)

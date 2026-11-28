@@ -28,6 +28,12 @@ class Settings(BaseSettings):
     ai_provider: str = ""
     ai_timeout_seconds: float = 180.0
 
+    # Perun (hackathon gateway, OpenAI-compatible). The key belongs in backend/.env only.
+    perun_base_url: str = "https://api.telit-hackathon2026.com/v1"
+    perun_api_key: str = ""
+    perun_text_model: str = "deepseek-v4.1-flash"
+    perun_vision_model: str = "glm-5.3-flash"
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024

@@ -2,6 +2,7 @@ from typing import Protocol
 
 from app.config import Settings
 
+from .adapters.perun import PerunAdapter
 from .envelope import AIRequest, AIResponse
 
 
@@ -26,6 +27,6 @@ def get_provider(settings: Settings) -> AIProvider:
     # ── INTEGRATION POINT ──────────────────────────────────────────────────
     # Register real adapters here, e.g. {"anthropic": AnthropicAdapter, ...}.
     # See app/ai/adapters/__init__.py for what an adapter must do.
-    registry: dict[str, type] = {}
+    registry: dict[str, type] = {"perun": PerunAdapter}
     cls = registry.get(settings.ai_provider)
     return cls(settings) if cls else NotConfiguredProvider()

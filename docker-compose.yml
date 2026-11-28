@@ -25,8 +25,7 @@ services:
       COOKIE_SECURE: "false"
       PUBLIC_BASE_URL: http://localhost:5173
       STORAGE_DIR: /data/files
-      # Leave empty until an adapter exists. AI jobs then fail with ai_not_configured.
-      AI_PROVIDER: ""
+      # AI_PROVIDER and PERUN_API_KEY come from backend/.env (mounted at /app/.env).
     ports:
       - "8000:8000"
     volumes:

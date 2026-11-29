@@ -5,7 +5,7 @@ import { useEvent } from "../../../api/public";
 import { LanguageSwitcher } from "../../../components/LanguageSwitcher";
 import { ErrorNote, Loading } from "../../../components/ui";
 import { useI18n } from "../../../lib/i18n";
-import { usePageMeta } from "../../../lib/pageMeta";
+import { publicOrigin, usePageMeta } from "../../../lib/pageMeta";
 import { TvBoard } from "./TvBoard";
 
 /** A phone cannot open an address that points at the computer showing the code. */
@@ -65,7 +65,7 @@ export function TvScreen() {
           >
             Back to organiser
           </Link>
-          {LOCAL_HOSTS.includes(window.location.hostname) && (
+          {LOCAL_HOSTS.includes(new URL(publicOrigin()).hostname) && (
             <p role="alert" className="rounded-control bg-amber-50 px-3 py-1.5 text-amber-900">
               Phones cannot open this QR code. Open this page using your network or public
               address instead of {window.location.hostname}.

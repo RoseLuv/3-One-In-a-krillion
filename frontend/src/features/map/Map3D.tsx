@@ -7,7 +7,8 @@ import { Interior3D, planPlacement } from "../interior/Interior3D";
 import { roomFrame } from "../interior/layout";
 import { COLUMN_SIZE, WALL_COLOR, WALL_WIDTH } from "./drawing";
 import type { MapProps } from "./Map2D";
-import { Room3D, WallSegment } from "./Room3D";
+import { Room3D, SLAB_HEIGHT, WallSegment } from "./Room3D";
+import { LabelPlacer, RoomLabels, type RoomLabel } from "./RoomLabels";
 
 const WORLD_WIDTH = 20;
 // Visual heights in world units. These are styling, not measurements.
@@ -236,8 +237,24 @@ export default function Map3D({
     };
   }, [selected, geometry, W, H]);
 
+  const labelElements = useRef(new Map<string, HTMLButtonElement>());
+  const labels: RoomLabel[] = geometry.rooms.map((room) => ({
+    code: room.code,
+    name: roomNames.get(room.code) ?? room.code,
+    icon: roomIcons?.get(room.code),
+    // Floating just above the room's walls; the plan is centred on the origin.
+    anchor: [
+      room.label_anchor[0] * W - W / 2,
+      SLAB_HEIGHT + roomHeight(room) + 0.3,
+      room.label_anchor[1] * H - H / 2,
+    ],
+    selected: room.code === selected,
+    live: liveCodes.has(room.code),
+  }));
+
   return (
-    <div className="h-[65vh] overflow-hidden rounded-card border border-line">
+    // isolate: the labels' stacking stays inside the map.
+    <div className="relative isolate h-[65vh] overflow-hidden rounded-card border border-line">
       <Canvas
         camera={{ position: home.position, fov: 45 }}
         onPointerMissed={() => onSelect(null)}
@@ -254,14 +271,12 @@ export default function Map3D({
             <Room3D
               key={room.code}
               room={room}
-              name={roomNames.get(room.code) ?? room.code}
               W={W}
               H={H}
               height={roomHeight(room)}
               selected={room.code === selected}
               live={liveCodes.has(room.code)}
               color={roomColors?.get(room.code)}
-              icon={roomIcons?.get(room.code)}
               onSelect={onSelect}
             />
           ))}
@@ -317,7 +332,10 @@ export default function Map3D({
           maxDistance={span * 2.5}
         />
         <CameraRig focus={focus} home={home} />
+        {/* After the camera's movers, so labels use this frame's view. */}
+        <LabelPlacer labels={labels} elements={labelElements} />
       </Canvas>
+      <RoomLabels labels={labels} elements={labelElements} onSelect={onSelect} />
     </div>
   );
 }

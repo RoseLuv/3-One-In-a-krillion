@@ -1,9 +1,9 @@
-"""A synthetic ground-floor plan for the demo event.
+"""Synthetic floor plans for the demo event: a ground floor and a first floor.
 
-The rectangles below are the single source of truth: the PNG is drawn from
-them, and the plan drawing, room outlines and built geometry are derived from
+The rectangles below are the single source of truth: the PNGs are drawn from
+them, and the plan drawings, room outlines and built geometry are derived from
 the same numbers. This stands in for the upload + tag + AI build pipeline so
-the demo event has a working map without an AI provider.
+the demo event has working maps without an AI provider.
 """
 
 from dataclasses import dataclass
@@ -24,10 +24,15 @@ METERS_PER_UNIT = Decimal("40.0")
 ROOM_RECTS = {
     "HALL-A": (60, 60, 900, 700),
     "HALL-B": (60, 780, 900, 1340),
-    "WS-1": (1180, 60, 1940, 620),
-    "LOUNGE": (1180, 700, 1940, 1000),
 }
-CEILING_HEIGHTS = {"HALL-A": 8.0, "HALL-B": 6.0, "WS-1": 3.5, "LOUNGE": 3.0}
+CEILING_HEIGHTS = {"HALL-A": 8.0, "HALL-B": 6.0}
+
+# First-floor rooms: the workshop room and the speakers' lounge above the foyer.
+FIRST_ROOM_RECTS = {
+    "WS-1": (60, 60, 900, 620),
+    "LOUNGE": (60, 700, 900, 1000),
+}
+FIRST_CEILING_HEIGHTS = {"WS-1": 3.5, "LOUNGE": 3.0}
 
 STAIRS_RECT = (1180, 1080, 1940, 1340)  # drawn, but intentionally not a tagged room
 CORRIDOR_RECT = (900, 60, 1180, 1340)
@@ -43,9 +48,30 @@ DOORS = [
     (1040, 1410, "h", 100, []),
     (900, 380, "v", 80, ["HALL-A"]),
     (900, 1060, "v", 80, ["HALL-B"]),
-    (1180, 340, "v", 80, ["WS-1"]),
-    (1180, 850, "v", 80, ["LOUNGE"]),
-    (1180, 1210, "v", 80, []),
+]
+
+# First-floor walls: the outer ring and the wall between WS-1 and the lounge,
+# split at their door gaps. The foyer sits where the ground corridor is.
+FIRST_DRAWN_WALLS = [
+    ("outer", [(30, 30), (1970, 30), (1970, 1410), (30, 1410), (30, 30)]),
+    ("inner", [(60, 620), (900, 620)]),
+    ("inner", [(60, 700), (900, 700)]),
+    ("inner", [(900, 60), (900, 300)]),
+    ("inner", [(900, 380), (900, 810)]),
+    ("inner", [(900, 890), (900, 1340)]),
+]
+
+FIRST_COLUMNS: list[tuple[int, int]] = [(900, 660)]
+
+# Open foyer beside the lift and stairs, where the ground corridor is.
+FOYER_RECT = (900, 60, 1970, 1340)
+
+# First-floor door gaps: into WS-1, into the lounge, and the main entrance
+# below the foyer, which opens onto the stairs and lift.
+FIRST_DOORS = [
+    (900, 340, "v", 80, ["WS-1"]),
+    (900, 850, "v", 80, ["LOUNGE"]),
+    (1040, 1410, "h", 100, []),
 ]
 
 # The manager's drawing shown on maps: the outer ring, room walls split at the
@@ -57,13 +83,6 @@ DRAWN_WALLS = [
     ("inner", [(900, 1100), (900, 1340)]),
     ("inner", [(60, 700), (900, 700)]),
     ("inner", [(60, 780), (900, 780)]),
-    ("inner", [(1180, 60), (1180, 300)]),
-    ("inner", [(1180, 380), (1180, 810)]),
-    ("inner", [(1180, 890), (1180, 1170)]),
-    ("inner", [(1180, 1250), (1180, 1340)]),
-    ("inner", [(1180, 620), (1940, 620)]),
-    ("inner", [(1180, 700), (1940, 700)]),
-    ("inner", [(1180, 1080), (1940, 1080)]),
 ]
 
 _BG = (255, 255, 255)
@@ -99,48 +118,53 @@ def _center(rect: tuple[int, int, int, int]) -> tuple[int, int]:
     return (x0 + x1) // 2, (y0 + y1) // 2
 
 
-def _plan_drawing() -> dict[str, Any]:
+def _plan_drawing(
+    walls: list[tuple[str, list[tuple[int, int]]]],
+    labels: list[dict[str, Any]],
+) -> dict[str, Any]:
     drawing = Drawing(
         walls=[
             {"kind": kind, "points": _norm(points)}  # type: ignore[misc]
-            for kind, points in DRAWN_WALLS
+            for kind, points in walls
         ],
-        columns=_norm(COLUMNS),
-        labels=[
-            {"at": _norm([(1040, 1290)])[0], "text": "MAIN ENTRANCE"},
-            {"at": _norm([(1690, 1210)])[0], "text": "STAIRS"},
-        ],
+        columns=_norm(COLUMNS if walls is DRAWN_WALLS else FIRST_COLUMNS),
+        labels=labels,
     )
     return drawing.model_dump(mode="json")
 
 
-def _built_geometry() -> dict[str, Any]:
+def _built_geometry(
+    room_rects: dict[str, tuple[int, int, int, int]],
+    ceilings: dict[str, float],
+    walls: list[tuple[str, list[tuple[int, int]]]],
+    doors: list[tuple[int, int, str, int, list[str]]],
+) -> dict[str, Any]:
     rooms = [
         {
             "code": code,
             "polygon": _norm_rect(rect),
             "label_anchor": list(_norm([_center(rect)])[0]),
-            "ceiling_height_m": CEILING_HEIGHTS[code],
+            "ceiling_height_m": ceilings[code],
         }
-        for code, rect in ROOM_RECTS.items()
+        for code, rect in room_rects.items()
     ]
-    walls = [
+    wall_items = [
         {
             "points": _norm(points),
             "thickness": round((OUTER_PX if kind == "outer" else WALL_PX) / W, 6),
         }
-        for kind, points in DRAWN_WALLS
+        for kind, points in walls
     ]
-    doors = [
+    door_items = [
         {"position": list(_norm([(x, y)])[0]), "width": round(width / W, 6), "room_codes": codes}
-        for x, y, _axis, width, codes in DOORS
+        for x, y, _axis, width, codes in doors
     ]
     return {
         "coordinate_space": "normalized_image",
         "meters_per_unit": float(METERS_PER_UNIT),
         "rooms": rooms,
-        "walls": walls,
-        "doors": doors,
+        "walls": wall_items,
+        "doors": door_items,
         "warnings": [],
     }
 
@@ -177,11 +201,11 @@ def _draw_hall_a_interior(img: "np.ndarray[Any]") -> None:
 
 
 def _draw_workshop_tables(img: "np.ndarray[Any]") -> None:
-    x0, y0, x1, _y1 = ROOM_RECTS["WS-1"]
+    x0, y0, x1, _y1 = FIRST_ROOM_RECTS["WS-1"]
     for i in range(2):
         for j in range(3):
-            tx = x0 + 70 + j * 280
-            ty = y0 + 100 + i * 260
+            tx = x0 + 140 + j * 240
+            ty = y0 + 120 + i * 240
             cv2.rectangle(img, (tx, ty), (tx + 120, ty + 70), _MUTED, 2)
 
 
@@ -191,7 +215,7 @@ def _draw_stair_treads(img: "np.ndarray[Any]") -> None:
         cv2.line(img, (x0 + 50, y), (x0 + 330, y), _MUTED, 2)
 
 
-def _render_png() -> bytes:
+def _render_ground_png() -> bytes:
     img: "np.ndarray[Any]" = np.full((H, W, 3), _BG, np.uint8)
 
     def rect(r: tuple[int, int, int, int], color: tuple[int, int, int], thickness: int) -> None:
@@ -204,7 +228,6 @@ def _render_png() -> bytes:
         rect(r, _FLOOR, -1)
 
     _draw_hall_a_interior(img)
-    _draw_workshop_tables(img)
     _draw_stair_treads(img)
 
     for r in ROOM_RECTS.values():
@@ -225,8 +248,6 @@ def _render_png() -> bytes:
 
     _put_label(img, "GRAND HALL A", _center(ROOM_RECTS["HALL-A"]))
     _put_label(img, "HALL B", _center(ROOM_RECTS["HALL-B"]))
-    _put_label(img, "WORKSHOP 1", _center(ROOM_RECTS["WS-1"]))
-    _put_label(img, "LOUNGE", _center(ROOM_RECTS["LOUNGE"]))
     _put_label(img, "STAIRS", (1690, 1210), 0.9)
     _put_label(img, "MAIN ENTRANCE", (1040, 1310), 0.7)
 
@@ -242,19 +263,97 @@ def _render_png() -> bytes:
     return buf.tobytes()
 
 
-def build_mock_plan() -> MockPlan:
-    outlines = {code: _norm_rect(rect) for code, rect in ROOM_RECTS.items()}
+def _render_first_png() -> bytes:
+    img: "np.ndarray[Any]" = np.full((H, W, 3), _BG, np.uint8)
+
+    def rect(r: tuple[int, int, int, int], color: tuple[int, int, int], thickness: int) -> None:
+        x0, y0, x1, y1 = r
+        cv2.rectangle(img, (x0, y0), (x1, y1), color, thickness)
+
+    rect(FOYER_RECT, _CORRIDOR, -1)
+    for r in FIRST_ROOM_RECTS.values():
+        rect(r, _FLOOR, -1)
+
+    _draw_workshop_tables(img)
+
+    for r in FIRST_ROOM_RECTS.values():
+        rect(r, _WALL, WALL_PX)
+    rect(OUTER_RECT, _WALL, OUTER_PX)
+
+    for x, y, axis, width, _codes in FIRST_DOORS:
+        half = width // 2
+        t = WALL_PX + 4
+        if axis == "h":
+            cv2.line(img, (x - half, y), (x + half, y), _BG, t)
+        else:
+            cv2.line(img, (x, y - half), (x, y + half), _BG, t)
+
+    for x, y in FIRST_COLUMNS:
+        cv2.rectangle(img, (x - 8, y - 8), (x + 8, y + 8), _WALL, -1)
+
+    _put_label(img, "WORKSHOP 1", _center(FIRST_ROOM_RECTS["WS-1"]))
+    _put_label(img, "SPEAKERS' LOUNGE", (610, 850), 0.7)
+    _put_label(img, "LIFT + STAIRS", (1590, 730), 0.9)
+    _put_label(img, "MAIN ENTRANCE", (1040, 1310), 0.7)
+
+    x, y = 60, 1385
+    cv2.line(img, (x, y), (x + 250, y), _WALL, 3)
+    for tick in (x, x + 125, x + 250):
+        cv2.line(img, (tick, y - 8), (tick, y + 8), _WALL, 3)
+    _put_label(img, "5 m", (x + 125, y - 24), 0.7)
+
+    ok, buf = cv2.imencode(".png", img)
+    if not ok:
+        raise RuntimeError("The mock first-floor plan could not be encoded as PNG.")
+    return buf.tobytes()
+
+
+def _validate_outlines(outlines: dict[str, list[list[float]]], floor: str) -> None:
     for code, outline in outlines.items():
         problem = geometry.polygon_problem(outline)
         if problem:
-            raise RuntimeError(f"The mock outline for room '{code}' {problem}.")
+            raise RuntimeError(f"The mock outline for room '{code}' on the {floor} {problem}.")
+
+
+def build_mock_plan() -> MockPlan:
+    """The ground floor: two halls, the corridor, stairs and the main entrance."""
+    outlines = {code: _norm_rect(rect) for code, rect in ROOM_RECTS.items()}
+    _validate_outlines(outlines, "ground floor")
     meters_per_px = (METERS_PER_UNIT / Decimal(W)).quantize(Decimal("0.000001"))
     return MockPlan(
-        png=_render_png(),
+        png=_render_ground_png(),
         width=W,
         height=H,
-        drawing=_plan_drawing(),
-        geometry=_built_geometry(),
+        drawing=_plan_drawing(
+            DRAWN_WALLS,
+            [
+                {"at": _norm([(1040, 1290)])[0], "text": "MAIN ENTRANCE"},
+                {"at": _norm([(1690, 1210)])[0], "text": "STAIRS"},
+            ],
+        ),
+        geometry=_built_geometry(ROOM_RECTS, CEILING_HEIGHTS, DRAWN_WALLS, DOORS),
+        outlines=outlines,
+        meters_per_px=meters_per_px,
+    )
+
+
+def build_mock_first_floor() -> MockPlan:
+    """The first floor: the workshop room and the lounge above the foyer."""
+    outlines = {code: _norm_rect(rect) for code, rect in FIRST_ROOM_RECTS.items()}
+    _validate_outlines(outlines, "first floor")
+    meters_per_px = (METERS_PER_UNIT / Decimal(W)).quantize(Decimal("0.000001"))
+    return MockPlan(
+        png=_render_first_png(),
+        width=W,
+        height=H,
+        drawing=_plan_drawing(
+            FIRST_DRAWN_WALLS,
+            [
+                {"at": _norm([(1040, 1290)])[0], "text": "MAIN ENTRANCE"},
+                {"at": _norm([(1590, 730)])[0], "text": "LIFT + STAIRS"},
+            ],
+        ),
+        geometry=_built_geometry(FIRST_ROOM_RECTS, FIRST_CEILING_HEIGHTS, FIRST_DRAWN_WALLS, FIRST_DOORS),
         outlines=outlines,
         meters_per_px=meters_per_px,
     )

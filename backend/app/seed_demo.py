@@ -17,7 +17,7 @@ from app.schemas.admin import EventCreate, RoomIn, SessionIn
 from app.schemas.layout import LayoutItem, RoomLayout
 from app.schemas.materials import MaterialIn, SpeakerIn, speaker_key
 from app.services.layout import RoomFrame, check_layout, room_frame, seat_count
-from app.services.mock_plan import MockPlan, build_mock_plan
+from app.services.mock_plan import MockPlan, build_mock_first_floor, build_mock_plan
 from app.services.storage import get_storage, new_key
 from app.services.scheduling import local_to_utc
 
@@ -49,7 +49,7 @@ def _rooms() -> list[RoomIn]:
         ("HALL-A", "Grand Hall A", "Ground floor, left of the main entrance", 350, "#0e7490"),
         ("HALL-B", "Hall B", "Ground floor, right of the main entrance", 180, "#a16207"),
         ("WS-1", "Workshop Room 1", "First floor, room 114; lift and stairs by the foyer", 40, "#15803d"),
-        ("LOUNGE", "Speakers' Lounge", "Mezzanine, above the foyer", 25, "#6d28d9"),
+        ("LOUNGE", "Speakers' Lounge", "First floor, above the foyer", 25, "#6d28d9"),
     ]
     return [
         RoomIn(code=code, name=name, location_text=location, capacity=capacity, color=color)
@@ -311,34 +311,46 @@ async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) ->
     await db.flush()
     room_by_code = {room.code: room for room in rooms}
 
-    # A mockup ground floor: PNG + map drawing + tagged outlines + built geometry,
-    # all derived from the same rectangles, so the map works without an AI provider.
+    # Mockup floors: PNG + map drawing + tagged outlines + built geometry, all
+    # derived from the same rectangles, so the maps work without an AI provider.
+    # The plans are a bonus; if anything fails, the seeded event must still survive.
     plan = None
     try:
         storage = get_storage()
-        source_key = new_key(event.id, "plans/source", "png")
-        image_key = new_key(event.id, "plans/rendered", "png")
-        await storage.save(source_key, mock.png, "image/png")
-        await storage.save(image_key, mock.png, "image/png")
-        plan = FloorPlan(
-            event_id=event.id,
-            level=0,
-            label="Ground floor (mockup)",
-            source_key=source_key,
-            image_key=image_key,
-            image_w=mock.width,
-            image_h=mock.height,
-            status="ready",
-            geometry=mock.geometry,
-            meters_per_px=mock.meters_per_px,
-            drawing=mock.drawing,
-        )
-        db.add(plan)
+        mock_floors = [
+            (0, "Ground floor (mockup)", mock),
+            (1, "First floor (mockup)", build_mock_first_floor()),
+        ]
+        plans: list[FloorPlan] = []
+        for level, label, floor_mock in mock_floors:
+            source_key = new_key(event.id, "plans/source", "png")
+            image_key = new_key(event.id, "plans/rendered", "png")
+            await storage.save(source_key, floor_mock.png, "image/png")
+            await storage.save(image_key, floor_mock.png, "image/png")
+            plans.append(
+                FloorPlan(
+                    event_id=event.id,
+                    level=level,
+                    label=label,
+                    source_key=source_key,
+                    image_key=image_key,
+                    image_w=floor_mock.width,
+                    image_h=floor_mock.height,
+                    status="ready",
+                    geometry=floor_mock.geometry,
+                    meters_per_px=floor_mock.meters_per_px,
+                    drawing=floor_mock.drawing,
+                )
+            )
+        db.add_all(plans)
         await db.flush()
-        for code, outline in mock.outlines.items():
-            room = room_by_code[code]
-            room.floor_plan_id = plan.id
-            room.outline = outline
+        plan = plans[0]
+        # Tag each floor's rooms onto its plan, like the admin tagging step does.
+        for (_level, _label, floor_mock), floor_plan in zip(mock_floors, plans, strict=True):
+            for code, outline in floor_mock.outlines.items():
+                room = room_by_code[code]
+                room.floor_plan_id = floor_plan.id
+                room.outline = outline
         # Interior for exactly one room, Grand Hall A; mirrors PUT /rooms/{id}/layout
         # (same schemas, same checks), so the 3D interior view works out of the box.
         hall_a = room_by_code["HALL-A"]
@@ -415,7 +427,7 @@ async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) ->
         "sessions": len(sessions),
         "materials": len(materials),
         "speakers": len(speakers),
-        "floor_plan": plan.label if plan else None,
+        "floor_plan": ", ".join(p.label for p in plans) if plans else None,
         "interior": "Grand Hall A" if plan else None,
         "seats": seat_count(layout, room_frame(mock.outlines["HALL-A"], mock.width, mock.height, layout.width_m))
         if plan

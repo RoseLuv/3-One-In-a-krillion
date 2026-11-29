@@ -1,12 +1,11 @@
-import { Html, useCursor } from "@react-three/drei";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useCursor } from "@react-three/drei";
+import type { ThreeEvent } from "@react-three/fiber";
 import { useMemo, useState } from "react";
 import * as THREE from "three";
 import type { MapRoom, Point } from "../../api/types";
-import { isRoomIcon, RoomIcon } from "../../components/roomIcons";
 import { MAP_COLORS } from "./geometry";
 
-const SLAB_HEIGHT = 0.08;
+export const SLAB_HEIGHT = 0.08;
 const WALL_THICKNESS = 0.05;
 
 /** A vertical box along the segment a→b, in world units. */
@@ -42,7 +41,6 @@ export function WallSegment({
 
 interface Props {
   room: MapRoom;
-  name: string;
   /** World size of the plan. */
   W: number;
   H: number;
@@ -51,17 +49,12 @@ interface Props {
   live: boolean;
   /** The organiser's chosen colour; undefined keeps the default look. */
   color?: string;
-  /** What the room is for (food, wc…), drawn before its name. */
-  icon?: string;
   onSelect: (code: string) => void;
 }
 
-export function Room3D({ room, name, W, H, height, selected, live, color, icon, onSelect }: Props) {
+export function Room3D({ room, W, H, height, selected, live, color, onSelect }: Props) {
   const [hovered, setHovered] = useState(false);
   useCursor(hovered);
-  // <Html> attaches to this element. If it mounts before the canvas has connected, it is
-  // detached and re-created moments later, which can leave a label blank.
-  const connected = useThree((state) => state.events.connected);
 
   // polygon normalized 0..1 → world units
   const shape = useMemo(() => {
@@ -80,7 +73,6 @@ export function Room3D({ room, name, W, H, height, selected, live, color, icon, 
     : live
       ? MAP_COLORS.live
       : color ?? MAP_COLORS.idle3d;
-  const [anchorX, anchorY] = room.label_anchor;
 
   return (
     <>
@@ -112,28 +104,6 @@ export function Room3D({ room, name, W, H, height, selected, live, color, icon, 
           />
         ))}
       </group>
-      {connected && (
-        <Html
-          position={[anchorX * W, SLAB_HEIGHT + height + 0.3, anchorY * H]}
-          center
-          zIndexRange={[10, 0]}
-        >
-          <button
-            onClick={() => onSelect(room.code)}
-            className={`inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${
-              selected
-                ? "bg-magenta text-white"
-                : live
-                  ? "bg-pink-on-dark text-plum-900"
-                  : "border border-line bg-white text-ink"
-            }`}
-          >
-            {/* Decorative: the name next to it says which room this is. */}
-            {isRoomIcon(icon) && <RoomIcon icon={icon} className="size-3.5" />}
-            {name}
-          </button>
-        </Html>
-      )}
     </>
   );
 }

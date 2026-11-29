@@ -86,8 +86,15 @@ export function HomePage() {
       <header className="on-plum relative overflow-hidden rounded-b-[32px] bg-plum-900 text-white shadow-lift">
         <Orbit className="-top-14 -right-14 size-56" />
         <div className="relative mx-auto max-w-3xl animate-rise space-y-6 px-5 pt-4 pb-8">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
             <LanguageSwitcher />
+            <Link
+              to="/admin"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold whitespace-nowrap text-plum-900 transition-all hover:-translate-y-px hover:shadow-lift active:scale-[0.98] sm:px-5 sm:text-sm"
+            >
+              {t("home.organiser")}
+              <ChevronRightIcon className="size-4" />
+            </Link>
           </div>
           <div className="space-y-2">
             <h1 className="font-display text-[44px] leading-none font-extrabold tracking-[-0.02em]">
@@ -97,13 +104,6 @@ export function HomePage() {
               {t("home.description")}
             </p>
           </div>
-          <Link
-            to="/admin"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-plum-900 transition-all hover:-translate-y-px hover:shadow-lift active:scale-[0.98]"
-          >
-            {t("home.organiser")}
-            <ChevronRightIcon className="size-4" />
-          </Link>
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-3 px-5 py-5">

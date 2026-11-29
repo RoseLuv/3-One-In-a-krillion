@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { FloorPlan } from "../../api/types";
 import { SearchIcon } from "../../components/icons";
+import { isRoomIcon, RoomIcon } from "../../components/roomIcons";
 import { Loading } from "../../components/ui";
 import { useI18n } from "../../lib/i18n";
 import { markDone } from "../../lib/readiness";
@@ -45,7 +46,13 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
   const destinations = rooms.filter(
     (room) =>
       planOf(room.code) &&
-      [room.code, room.name, room.location_text].some((text) =>
+      // "toilets" or "food" finds rooms by what they are for, too.
+      [
+        room.code,
+        room.name,
+        room.location_text,
+        isRoomIcon(room.icon) ? t(`roomIcon.${room.icon}`) : "",
+      ].some((text) =>
         text.toLocaleLowerCase().includes(needle),
       ),
   );
@@ -65,6 +72,9 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
     roomNames: new Map(rooms.map((r) => [r.code, r.name])),
     roomColors: new Map(
       rooms.flatMap((r) => (r.color ? [[r.code, r.color] as const] : [])),
+    ),
+    roomIcons: new Map(
+      rooms.flatMap((r) => (r.icon ? [[r.code, r.icon] as const] : [])),
     ),
     layouts: new Map(rooms.flatMap((r) => (r.layout ? [[r.code, r.layout] as const] : []))),
     selected,
@@ -105,12 +115,13 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
             key={room.id}
             aria-pressed={room.code === selected}
             onClick={() => select(room.code)}
-            className={`min-h-11 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition-all active:scale-95 ${
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold transition-all active:scale-95 ${
               room.code === selected
                 ? "border-magenta bg-magenta text-white"
                 : "border-line bg-white hover:border-violet-line"
             }`}
           >
+            {isRoomIcon(room.icon) && <RoomIcon icon={room.icon} className="size-4" />}
             {room.name}
           </button>
         ))}

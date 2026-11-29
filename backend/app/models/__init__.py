@@ -117,6 +117,8 @@ class Room(Base):
     layout: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     # Appearance only: "#rrggbb" chosen by the manager, or NULL for the default colour.
     color: Mapped[str | None] = mapped_column(String(7))
+    # What the room is for, one of app.schemas.admin.ROOM_ICONS, or NULL for none.
+    icon: Mapped[str | None] = mapped_column(String(20))
 
 
 class Session(Base):

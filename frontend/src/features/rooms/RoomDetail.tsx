@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { RoomKindChip } from "../../components/roomIcons";
 import type { Room, Session } from "../../api/types";
 import { ArrowLeftIcon, CalendarIcon, PinIcon } from "../../components/icons";
 import { Orbit } from "../../components/Decor";
@@ -180,8 +181,9 @@ export function RoomDetail({ room }: { room: Room }) {
             <ArrowLeftIcon className="size-4" />
             {back.label}
           </Link>
-          <p>
+          <p className="flex flex-wrap items-center gap-2">
             <span className="chip bg-pink-on-dark text-plum-900">{room.code}</span>
+            <RoomKindChip icon={room.icon} className="bg-white/15 text-white" />
           </p>
           <h1 className="screen-title">{room.name}</h1>
           {location && (

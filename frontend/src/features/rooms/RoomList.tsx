@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RoomKindChip } from "../../components/roomIcons";
 import { Link } from "react-router-dom";
 import type { Room, Session } from "../../api/types";
 import { AppHeader } from "../../components/AppHeader";
@@ -59,6 +60,7 @@ function RoomCard({ room, sessions, now }: { room: Room; sessions: Session[]; no
         <div className="min-w-0 flex-1 space-y-1">
           <p className="flex flex-wrap items-center gap-2">
             <span className="chip chip-room">{room.code}</span>
+            <RoomKindChip icon={room.icon} className="bg-ground text-ink" />
             {live && <Badge tone="live">Live</Badge>}
           </p>
           <h2 className="text-[17px] font-bold">

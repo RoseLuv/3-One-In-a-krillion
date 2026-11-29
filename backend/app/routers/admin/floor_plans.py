@@ -212,6 +212,7 @@ async def save_tags(body: TagsIn, plan: OwnedPlan, db: Db) -> list[AdminRoomOut]
             "location_text": tag.location_text,
             "capacity": tag.capacity,
             "color": tag.color,
+            "icon": tag.icon,
             "floor_plan_id": locked.id,
             "outline": outline,
         }

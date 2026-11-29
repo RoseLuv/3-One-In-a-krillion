@@ -24,17 +24,46 @@ METERS_PER_UNIT = Decimal("40.0")
 ROOM_RECTS = {
     "HALL-A": (60, 60, 900, 700),
     "HALL-B": (60, 780, 900, 1340),
+    "EXPO": (1180, 60, 1940, 500),
+    "FOOD": (1180, 500, 1940, 880),
+    "CAFE": (1180, 880, 1560, 1020),
+    "INFO": (1180, 1020, 1560, 1180),
+    "WARDROBE": (1180, 1180, 1560, 1340),
 }
-CEILING_HEIGHTS = {"HALL-A": 8.0, "HALL-B": 6.0}
+CEILING_HEIGHTS = {
+    "HALL-A": 8.0,
+    "HALL-B": 6.0,
+    "EXPO": 6.0,
+    "FOOD": 5.0,
+    "CAFE": 3.5,
+    "INFO": 3.5,
+    "WARDROBE": 3.5,
+}
 
-# First-floor rooms: the workshop room and the speakers' lounge above the foyer.
+# First-floor rooms: the workshop rooms and lounge on the left, and the meeting
+# and service rooms of the island block in the open foyer.
 FIRST_ROOM_RECTS = {
     "WS-1": (60, 60, 900, 620),
     "LOUNGE": (60, 700, 900, 1000),
+    "WS-2": (60, 1080, 900, 1340),
+    "GAMES": (980, 60, 1400, 380),
+    "MEET-1": (980, 460, 1260, 660),
+    "MEET-2": (980, 740, 1260, 900),
+    "FIRST-AID": (980, 980, 1260, 1180),
+    "WC-1": (1300, 980, 1580, 1180),
 }
-FIRST_CEILING_HEIGHTS = {"WS-1": 3.5, "LOUNGE": 3.0}
+FIRST_CEILING_HEIGHTS = {
+    "WS-1": 3.5,
+    "LOUNGE": 3.0,
+    "WS-2": 3.5,
+    "GAMES": 4.0,
+    "MEET-1": 3.0,
+    "MEET-2": 3.0,
+    "FIRST-AID": 3.0,
+    "WC-1": 3.0,
+}
 
-STAIRS_RECT = (1180, 1080, 1940, 1340)  # drawn, but intentionally not a tagged room
+STAIRS_RECT = (1560, 880, 1940, 1340)  # drawn, but intentionally not a tagged room
 CORRIDOR_RECT = (900, 60, 1180, 1340)
 OUTER_RECT = (30, 30, 1970, 1410)
 COLUMNS = [(935, 200), (935, 600), (935, 1000), (1145, 200), (1145, 600), (1145, 1000)]
@@ -48,17 +77,33 @@ DOORS = [
     (1040, 1410, "h", 100, []),
     (900, 380, "v", 80, ["HALL-A"]),
     (900, 1060, "v", 80, ["HALL-B"]),
+    (1180, 280, "v", 100, ["EXPO"]),
+    (1180, 690, "v", 100, ["FOOD"]),
+    (1180, 950, "v", 80, ["CAFE"]),
+    (1180, 1100, "v", 80, ["INFO"]),
+    (1180, 1260, "v", 80, ["WARDROBE"]),
 ]
 
-# First-floor walls: the outer ring and the wall between WS-1 and the lounge,
-# split at their door gaps. The foyer sits where the ground corridor is.
+# First-floor walls: the outer ring and the walls between the left-hand rooms
+# (WS-1 / lounge / WS-2) and around the foyer island, split at their door gaps.
 FIRST_DRAWN_WALLS = [
     ("outer", [(30, 30), (1970, 30), (1970, 1410), (30, 1410), (30, 30)]),
     ("inner", [(60, 620), (900, 620)]),
     ("inner", [(60, 700), (900, 700)]),
+    ("inner", [(60, 1000), (900, 1000)]),
+    ("inner", [(60, 1080), (900, 1080)]),
     ("inner", [(900, 60), (900, 300)]),
     ("inner", [(900, 380), (900, 810)]),
     ("inner", [(900, 890), (900, 1340)]),
+    ("inner", [(980, 380), (1400, 380)]),
+    ("inner", [(980, 460), (1260, 460)]),
+    ("inner", [(980, 660), (1260, 660)]),
+    ("inner", [(980, 740), (1260, 740)]),
+    ("inner", [(980, 900), (1260, 900)]),
+    ("inner", [(980, 980), (1260, 980)]),
+    ("inner", [(980, 1180), (1580, 1180)]),
+    ("inner", [(1260, 980), (1260, 1180)]),
+    ("inner", [(1300, 980), (1300, 1180)]),
 ]
 
 FIRST_COLUMNS: list[tuple[int, int]] = [(900, 660)]
@@ -66,11 +111,17 @@ FIRST_COLUMNS: list[tuple[int, int]] = [(900, 660)]
 # Open foyer beside the lift and stairs, where the ground corridor is.
 FOYER_RECT = (900, 60, 1970, 1340)
 
-# First-floor door gaps: into WS-1, into the lounge, and the main entrance
-# below the foyer, which opens onto the stairs and lift.
+# First-floor door gaps: into WS-1, the lounge, WS-2, the foyer island rooms,
+# and the main entrance below the foyer, which opens onto the stairs and lift.
 FIRST_DOORS = [
     (900, 340, "v", 80, ["WS-1"]),
     (900, 850, "v", 80, ["LOUNGE"]),
+    (900, 1210, "v", 80, ["WS-2"]),
+    (1190, 60, "h", 80, ["GAMES"]),
+    (1120, 460, "h", 80, ["MEET-1"]),
+    (1120, 740, "h", 80, ["MEET-2"]),
+    (1120, 980, "h", 80, ["FIRST-AID"]),
+    (1440, 980, "h", 80, ["WC-1"]),
     (1040, 1410, "h", 100, []),
 ]
 
@@ -83,6 +134,12 @@ DRAWN_WALLS = [
     ("inner", [(900, 1100), (900, 1340)]),
     ("inner", [(60, 700), (900, 700)]),
     ("inner", [(60, 780), (900, 780)]),
+    ("inner", [(1180, 500), (1940, 500)]),
+    ("inner", [(1180, 880), (1940, 880)]),
+    ("inner", [(1180, 1020), (1560, 1020)]),
+    ("inner", [(1180, 1180), (1560, 1180)]),
+    ("inner", [(1560, 880), (1560, 1340)]),
+    ("inner", [(1560, 880), (1940, 880)]),
 ]
 
 _BG = (255, 255, 255)
@@ -212,7 +269,7 @@ def _draw_workshop_tables(img: "np.ndarray[Any]") -> None:
 def _draw_stair_treads(img: "np.ndarray[Any]") -> None:
     x0, y0, _x1, y1 = STAIRS_RECT
     for y in range(y0 + 40, y1 - 30, 26):
-        cv2.line(img, (x0 + 50, y), (x0 + 330, y), _MUTED, 2)
+        cv2.line(img, (x0 + 30, y), (x0 + 310, y), _MUTED, 2)
 
 
 def _render_ground_png() -> bytes:
@@ -248,7 +305,12 @@ def _render_ground_png() -> bytes:
 
     _put_label(img, "GRAND HALL A", _center(ROOM_RECTS["HALL-A"]))
     _put_label(img, "HALL B", _center(ROOM_RECTS["HALL-B"]))
-    _put_label(img, "STAIRS", (1690, 1210), 0.9)
+    _put_label(img, "EXPO AREA", _center(ROOM_RECTS["EXPO"]), 0.9)
+    _put_label(img, "FOOD COURT", _center(ROOM_RECTS["FOOD"]), 0.9)
+    _put_label(img, "COFFEE BAR", _center(ROOM_RECTS["CAFE"]), 0.6)
+    _put_label(img, "INFO DESK", _center(ROOM_RECTS["INFO"]), 0.6)
+    _put_label(img, "WARDROBE", _center(ROOM_RECTS["WARDROBE"]), 0.6)
+    _put_label(img, "STAIRS", _center(STAIRS_RECT), 0.9)
     _put_label(img, "MAIN ENTRANCE", (1040, 1310), 0.7)
 
     x, y = 60, 1385
@@ -291,9 +353,15 @@ def _render_first_png() -> bytes:
     for x, y in FIRST_COLUMNS:
         cv2.rectangle(img, (x - 8, y - 8), (x + 8, y + 8), _WALL, -1)
 
-    _put_label(img, "WORKSHOP 1", _center(FIRST_ROOM_RECTS["WS-1"]))
+    _put_label(img, "WORKSHOP 1", _center(FIRST_ROOM_RECTS["WS-1"]), 0.9)
     _put_label(img, "SPEAKERS' LOUNGE", (610, 850), 0.7)
-    _put_label(img, "LIFT + STAIRS", (1590, 730), 0.9)
+    _put_label(img, "WORKSHOP 2", _center(FIRST_ROOM_RECTS["WS-2"]), 0.9)
+    _put_label(img, "GAMES CORNER", _center(FIRST_ROOM_RECTS["GAMES"]), 0.7)
+    _put_label(img, "MEETING 1", _center(FIRST_ROOM_RECTS["MEET-1"]), 0.55)
+    _put_label(img, "MEETING 2", _center(FIRST_ROOM_RECTS["MEET-2"]), 0.55)
+    _put_label(img, "FIRST AID", _center(FIRST_ROOM_RECTS["FIRST-AID"]), 0.55)
+    _put_label(img, "WC", _center(FIRST_ROOM_RECTS["WC-1"]), 0.7)
+    _put_label(img, "LIFT + STAIRS", (1760, 730), 0.9)
     _put_label(img, "MAIN ENTRANCE", (1040, 1310), 0.7)
 
     x, y = 60, 1385
@@ -316,7 +384,7 @@ def _validate_outlines(outlines: dict[str, list[list[float]]], floor: str) -> No
 
 
 def build_mock_plan() -> MockPlan:
-    """The ground floor: two halls, the corridor, stairs and the main entrance."""
+    """The ground floor: two halls, the right-hand service block, stairs and entrance."""
     outlines = {code: _norm_rect(rect) for code, rect in ROOM_RECTS.items()}
     _validate_outlines(outlines, "ground floor")
     meters_per_px = (METERS_PER_UNIT / Decimal(W)).quantize(Decimal("0.000001"))
@@ -338,7 +406,8 @@ def build_mock_plan() -> MockPlan:
 
 
 def build_mock_first_floor() -> MockPlan:
-    """The first floor: the workshop room and the lounge above the foyer."""
+    """The first floor: workshop rooms and the lounge on the left, the island
+    block (games, meeting rooms, first aid, WC) in the foyer."""
     outlines = {code: _norm_rect(rect) for code, rect in FIRST_ROOM_RECTS.items()}
     _validate_outlines(outlines, "first floor")
     meters_per_px = (METERS_PER_UNIT / Decimal(W)).quantize(Decimal("0.000001"))

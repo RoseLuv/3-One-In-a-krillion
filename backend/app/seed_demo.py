@@ -49,7 +49,18 @@ def _rooms() -> list[RoomIn]:
         ("HALL-A", "Grand Hall A", "Ground floor, left of the main entrance", 350, "#0e7490", "lecture"),
         ("HALL-B", "Hall B", "Ground floor, right of the main entrance", 180, "#a16207", "lecture"),
         ("WS-1", "Workshop Room 1", "First floor, room 114; lift and stairs by the foyer", 40, "#15803d", "workshop"),
+        ("WS-2", "Workshop Room 2", "First floor, below the lounge", 40, "#0f766e", "workshop"),
+        ("MEET-1", "Meeting Room 1", "First floor, foyer island", 12, "#475569", "meeting"),
+        ("MEET-2", "Meeting Room 2", "First floor, foyer island", 12, "#7c3aed", "meeting"),
         ("LOUNGE", "Speakers' Lounge", "First floor, above the foyer", 25, "#6d28d9", "lounge"),
+        ("GAMES", "Games Corner", "First floor, foyer island", 35, "#16a34a", "games"),
+        ("EXPO", "Expo Area", "Ground floor, end of the corridor past the stairs", 120, "#be123c", "expo"),
+        ("FOOD", "Food Court", "Ground floor, beside Hall B", 150, "#ea580c", "food"),
+        ("CAFE", "Coffee Bar", "Ground floor, in the corridor by the main entrance", 30, "#b45309", "coffee"),
+        ("INFO", "Info Desk", "Ground floor, by the main entrance", None, "#1d4ed8", "info"),
+        ("WARDROBE", "Wardrobe", "Ground floor, opposite the info desk", None, "#334155", "wardrobe"),
+        ("FIRST-AID", "First Aid Room", "First floor, foyer island", 4, "#dc2626", "first_aid"),
+        ("WC-1", "Toilets", "First floor, foyer island", None, "#64748b", "wc"),
     ]
     return [
         RoomIn(
@@ -319,12 +330,12 @@ async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) ->
     plan = None
     try:
         storage = get_storage()
-        mock_floors = [
+        floors: list[tuple[int, str, MockPlan]] = [
             (0, "Ground floor (mockup)", mock),
             (1, "First floor (mockup)", build_mock_first_floor()),
         ]
         plans: list[FloorPlan] = []
-        for level, label, floor_mock in mock_floors:
+        for level, label, floor_mock in floors:
             source_key = new_key(event.id, "plans/source", "png")
             image_key = new_key(event.id, "plans/rendered", "png")
             await storage.save(source_key, floor_mock.png, "image/png")
@@ -348,7 +359,7 @@ async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) ->
         await db.flush()
         plan = plans[0]
         # Tag each floor's rooms onto its plan, like the admin tagging step does.
-        for (_level, _label, floor_mock), floor_plan in zip(mock_floors, plans, strict=True):
+        for (_level, _label, floor_mock), floor_plan in zip(floors, plans, strict=True):
             for code, outline in floor_mock.outlines.items():
                 room = room_by_code[code]
                 room.floor_plan_id = floor_plan.id

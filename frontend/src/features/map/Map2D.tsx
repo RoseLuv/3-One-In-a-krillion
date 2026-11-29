@@ -19,7 +19,8 @@ export interface MapProps {
   /** Where the participant is coming from, marked in the 2D view. */
   start?: { code: string; label: string } | null;
   liveCodes: Set<string>;
-  onSelect: (code: string) => void;
+  /** Called with the room code to focus it, or null to leave focus. */
+  onSelect: (code: string | null) => void;
   /** Room code → interior, drawn in the 3D view. */
   layouts?: Map<string, RoomLayout>;
 }

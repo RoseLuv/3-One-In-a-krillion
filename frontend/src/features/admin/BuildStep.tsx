@@ -20,6 +20,9 @@ function Preview({ plan, rooms }: { plan: AdminFloorPlan; rooms: AdminRoom[] }) 
       roomColors={new Map(
         rooms.flatMap((r) => (r.color ? [[r.code, r.color] as const] : [])),
       )}
+      roomIcons={new Map(
+        rooms.flatMap((r) => (r.icon ? [[r.code, r.icon] as const] : [])),
+      )}
       selected={selected}
       liveCodes={new Set()}
       onSelect={setSelected}

@@ -8,6 +8,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from "../../components/icons";
+import { AdminRoomIcon, RoomIconPicker } from "../../components/roomIcons";
 import { ErrorNote, Field } from "../../components/ui";
 import { AiPlanAssist, type ProposedRoom } from "./AiPlanAssist";
 import { hasContent } from "../map/drawing";
@@ -25,6 +26,7 @@ interface Tag {
   location_text: string;
   capacity: string;
   color: string;
+  icon: string;
   outline: Point[];
   /** Set while an AI-proposed room is unsaved: how sure the AI was of its outline. */
   aiConfidence?: number;
@@ -67,6 +69,7 @@ const tagFromRoom = (room: AdminRoom): Tag => ({
   location_text: room.location_text,
   capacity: room.capacity?.toString() ?? "",
   color: room.color ?? "",
+  icon: room.icon ?? "",
   outline: room.outline ?? [],
 });
 
@@ -158,6 +161,7 @@ export function FloorPlanTagger({
             location_text: t.location_text,
             capacity: t.capacity ? Number(t.capacity) : null,
             color: t.color,
+            icon: t.icon,
             outline: t.outline,
           })),
         },
@@ -174,7 +178,17 @@ export function FloorPlanTagger({
     const key = `new-${nextKey.current++}`;
     setTags((all) => [
       ...all,
-      { key, id: null, code: "", name: "", location_text: "", capacity: "", color: "", outline },
+      {
+        key,
+        id: null,
+        code: "",
+        name: "",
+        location_text: "",
+        capacity: "",
+        color: "",
+        icon: "",
+        outline,
+      },
     ]);
     setSelectedKey(key);
     setDraft(null);
@@ -207,6 +221,7 @@ export function FloorPlanTagger({
         location_text: "",
         capacity: "",
         color: "",
+        icon: "",
         outline: r.outline,
         aiConfidence: r.confidence,
       })),
@@ -664,6 +679,12 @@ export function FloorPlanTagger({
                 </button>
               </div>
             </Field>
+            <Field label="Icon" hint="What the room is for: food, toilets, lecture hall…">
+              <RoomIconPicker
+                value={selected.icon}
+                onChange={(icon) => updateTag(selected.key, { icon })}
+              />
+            </Field>
             <div className="flex gap-2">
               {saveButton}
               <button
@@ -723,6 +744,7 @@ export function FloorPlanTagger({
                       style={{ background: isHexColor(tag.color) ? tag.color : "#e9e2ef" }}
                       aria-label={isHexColor(tag.color) ? `Colour ${tag.color}` : "No colour"}
                     />
+                    <AdminRoomIcon icon={tag.icon} className="size-4 text-muted" />
                     <strong className="font-mono text-xs text-magenta-700">
                       {tag.code || "(no code)"}
                     </strong>

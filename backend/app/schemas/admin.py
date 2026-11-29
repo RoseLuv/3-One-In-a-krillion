@@ -55,6 +55,36 @@ def _clean_color(value: str | None) -> str | None:
 
 HexColor = Annotated[str | None, BeforeValidator(_clean_color)]
 
+# What a room is for. The frontend draws an icon for each (frontend/src/components/roomIcons.tsx).
+ROOM_ICONS = (
+    "lecture",
+    "workshop",
+    "meeting",
+    "food",
+    "coffee",
+    "wc",
+    "games",
+    "lounge",
+    "info",
+    "wardrobe",
+    "expo",
+    "first_aid",
+)
+
+
+def _clean_icon(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip().lower()
+    if not value:
+        return None
+    if value not in ROOM_ICONS:
+        raise ValueError(f"Unknown room icon. Use one of: {', '.join(ROOM_ICONS)}")
+    return value
+
+
+RoomIcon = Annotated[str | None, BeforeValidator(_clean_icon)]
+
 
 def _reject_nulls(model: BaseModel, nullable: set[str]) -> None:
     """In a PATCH an omitted field is unchanged; an explicit null is only allowed where valid."""
@@ -143,6 +173,7 @@ class RoomIn(BaseModel):
     location_text: Text500 = ""
     capacity: int | None = Field(None, ge=0, le=1_000_000)
     color: HexColor | None = None
+    icon: RoomIcon | None = None
 
 
 class RoomPatch(BaseModel):
@@ -151,10 +182,11 @@ class RoomPatch(BaseModel):
     location_text: Text500 | None = None
     capacity: int | None = Field(None, ge=0, le=1_000_000)
     color: HexColor | None = None
+    icon: RoomIcon | None = None
 
     @model_validator(mode="after")
     def _nulls(self) -> "RoomPatch":
-        _reject_nulls(self, {"capacity", "color"})
+        _reject_nulls(self, {"capacity", "color", "icon"})
         return self
 
 

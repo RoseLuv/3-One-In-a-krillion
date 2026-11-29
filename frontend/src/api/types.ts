@@ -26,6 +26,8 @@ export interface Room {
   layout: RoomLayout | null;
   /** Manager-chosen "#rrggbb" for the map, or null for the default colour. */
   color: string | null;
+  /** What the room is for (food, wc, lecture…), shown as an icon; null for none. */
+  icon: string | null;
 }
 
 // Room interiors, in metres inside the room's frame (see backend app/schemas/layout.py)

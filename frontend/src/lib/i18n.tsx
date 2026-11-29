@@ -220,6 +220,18 @@ const en = {
   "map.stepHead": "Go to: {name}",
   "map.routeNote": "The map marks your start and destination. It does not draw a walking route.",
   "map.otherFloor": "Your start is on another floor.",
+  "roomIcon.lecture": "Lecture hall",
+  "roomIcon.workshop": "Workshop",
+  "roomIcon.meeting": "Meeting room",
+  "roomIcon.food": "Food",
+  "roomIcon.coffee": "Coffee",
+  "roomIcon.wc": "Toilets",
+  "roomIcon.games": "Game room",
+  "roomIcon.lounge": "Lounge",
+  "roomIcon.info": "Info and registration",
+  "roomIcon.wardrobe": "Cloakroom",
+  "roomIcon.expo": "Exhibition",
+  "roomIcon.first_aid": "First aid",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -419,6 +431,18 @@ const sk: Record<MessageKey, string> = {
   "map.stepHead": "Cieľ: {name}",
   "map.routeNote": "Mapa označuje štart a cieľ. Trasu chôdze nekreslí.",
   "map.otherFloor": "Váš štart je na inom podlaží.",
+  "roomIcon.lecture": "Poslucháreň",
+  "roomIcon.workshop": "Workshop",
+  "roomIcon.meeting": "Zasadačka",
+  "roomIcon.food": "Jedlo",
+  "roomIcon.coffee": "Káva",
+  "roomIcon.wc": "Toalety",
+  "roomIcon.games": "Herňa",
+  "roomIcon.lounge": "Oddychová zóna",
+  "roomIcon.info": "Info a registrácia",
+  "roomIcon.wardrobe": "Šatňa",
+  "roomIcon.expo": "Výstava",
+  "roomIcon.first_aid": "Prvá pomoc",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = { en, sk };

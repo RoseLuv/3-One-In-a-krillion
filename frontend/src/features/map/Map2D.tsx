@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Drawing, RoomLayout, MapGeometry } from "../../api/types";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "../../components/icons";
+import { isRoomIcon, ROOM_ICON_PATHS } from "../../components/roomIcons";
 import { DrawingLayer } from "./DrawingLayer";
 import { MAP_COLORS, hexWithAlpha, polygonPath } from "./geometry";
 import { usePanZoom } from "./usePanZoom";
@@ -15,6 +16,8 @@ export interface MapProps {
   roomNames: Map<string, string>;
   /** Room code → the organiser's chosen colour; rooms missing here use the default. */
   roomColors?: Map<string, string>;
+  /** Room code → what the room is for (food, wc…), drawn as an icon by its name. */
+  roomIcons?: Map<string, string>;
   selected: string | null;
   /** Where the participant is coming from, marked in the 2D view. */
   start?: { code: string; label: string } | null;
@@ -48,6 +51,7 @@ export function Map2D({
   geometry,
   roomNames,
   roomColors,
+  roomIcons,
   selected,
   start,
   liveCodes,
@@ -115,6 +119,31 @@ export function Map2D({
                 }
               }}
             />
+          );
+        })}
+        {geometry.rooms.map((room) => {
+          const icon = roomIcons?.get(room.code);
+          if (!isRoomIcon(icon)) return null;
+          const size = fontSize * 2.4;
+          return (
+            <svg
+              key={`icon-${room.code}`}
+              x={room.label_anchor[0] * imageWidth - size / 2}
+              y={room.label_anchor[1] * imageHeight - fontSize * 0.8 - size}
+              width={size}
+              height={size}
+              viewBox="-3 -3 30 30"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pointer-events-none text-plum-900"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="14.5" fill="white" stroke="none" opacity={0.9} />
+              {ROOM_ICON_PATHS[icon]}
+            </svg>
           );
         })}
         {geometry.rooms.map((room) => (

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { RoomKindChip } from "../../components/roomIcons";
 import type { Room, Session } from "../../api/types";
 import { ChevronRightIcon, PinIcon } from "../../components/icons";
 import { useI18n } from "../../lib/i18n";
@@ -96,6 +97,7 @@ export function RoomPanel({
           <h2 className="flex flex-wrap items-center gap-2 font-display text-xl leading-tight font-extrabold">
             {room.name}
             <span className="chip chip-room font-sans">{room.code}</span>
+            <RoomKindChip icon={room.icon} className="bg-ground font-sans text-ink" />
           </h2>
           {room.location_text && (
             <p className="flex items-center gap-1.5 text-[13px] text-muted">

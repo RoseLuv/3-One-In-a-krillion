@@ -46,14 +46,16 @@ def _at(day: date, time: str) -> str:
 
 def _rooms() -> list[RoomIn]:
     specs = [
-        ("HALL-A", "Grand Hall A", "Ground floor, left of the main entrance", 350, "#0e7490"),
-        ("HALL-B", "Hall B", "Ground floor, right of the main entrance", 180, "#a16207"),
-        ("WS-1", "Workshop Room 1", "First floor, room 114; lift and stairs by the foyer", 40, "#15803d"),
-        ("LOUNGE", "Speakers' Lounge", "First floor, above the foyer", 25, "#6d28d9"),
+        ("HALL-A", "Grand Hall A", "Ground floor, left of the main entrance", 350, "#0e7490", "lecture"),
+        ("HALL-B", "Hall B", "Ground floor, right of the main entrance", 180, "#a16207", "lecture"),
+        ("WS-1", "Workshop Room 1", "First floor, room 114; lift and stairs by the foyer", 40, "#15803d", "workshop"),
+        ("LOUNGE", "Speakers' Lounge", "First floor, above the foyer", 25, "#6d28d9", "lounge"),
     ]
     return [
-        RoomIn(code=code, name=name, location_text=location, capacity=capacity, color=color)
-        for code, name, location, capacity, color in specs
+        RoomIn(
+            code=code, name=name, location_text=location, capacity=capacity, color=color, icon=icon
+        )
+        for code, name, location, capacity, color, icon in specs
     ]
 
 

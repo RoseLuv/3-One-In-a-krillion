@@ -32,6 +32,8 @@ class RoomOut(BaseModel):
     layout: dict[str, Any] | None = None  # interior, see app/schemas/layout.py
     # Manager-chosen "#rrggbb" for the map, or NULL for the default colour.
     color: str | None = None
+    # What the room is for (food, wc, lecture…), shown as an icon; NULL for none.
+    icon: str | None = None
 
 
 class SessionOut(BaseModel):

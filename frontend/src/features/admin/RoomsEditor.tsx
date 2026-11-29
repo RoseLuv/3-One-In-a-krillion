@@ -2,6 +2,7 @@ import { useState } from "react";
 import { adminRequest, useAdminRooms } from "../../api/admin";
 import type { AdminRoom } from "../../api/types";
 import { Badge, EmptyState, ErrorNote, Field, Loading } from "../../components/ui";
+import { AdminRoomIcon, RoomIconPicker } from "../../components/roomIcons";
 import { isHexColor } from "../map/geometry";
 import { useAdminMutation } from "./useAdminMutation";
 
@@ -24,6 +25,7 @@ function RoomForm({
   const [location, setLocation] = useState(room?.location_text ?? "");
   const [capacity, setCapacity] = useState(room?.capacity?.toString() ?? "");
   const [color, setColor] = useState(room?.color ?? "");
+  const [icon, setIcon] = useState(room?.icon ?? "");
 
   const save = useAdminMutation(
     eventId,
@@ -36,6 +38,7 @@ function RoomForm({
           location_text: location,
           capacity: capacity ? Number(capacity) : null,
           color,
+          icon,
         },
       }),
     onDone,
@@ -103,6 +106,11 @@ function RoomForm({
           )}
         </div>
       </Field>
+      <div className="sm:col-span-4">
+        <Field label="Icon (optional)" hint="What the room is for. Shown on the map and in the room list.">
+          <RoomIconPicker value={icon} onChange={setIcon} />
+        </Field>
+      </div>
       {room?.floor_plan_id && code !== room.code && (
         <p className="text-sm text-amber-800 sm:col-span-4">
           Changing the ID takes this floor's map offline until you rebuild it.
@@ -163,6 +171,7 @@ export function RoomsEditor({ eventId }: { eventId: number }) {
                 style={{ background: isHexColor(room.color) ? room.color : "#e9e2ef" }}
                 aria-label={isHexColor(room.color) ? `Colour ${room.color}` : "No colour"}
               />
+              <AdminRoomIcon icon={room.icon} className="size-4 text-muted" />
               <Badge>{room.code}</Badge>
               <div className="min-w-0 flex-1">
                 <span className="font-medium">{room.name}</span>

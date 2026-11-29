@@ -3,6 +3,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { useMemo, useState } from "react";
 import * as THREE from "three";
 import type { MapRoom, Point } from "../../api/types";
+import { isRoomIcon, RoomIcon } from "../../components/roomIcons";
 import { MAP_COLORS } from "./geometry";
 
 const SLAB_HEIGHT = 0.08;
@@ -50,10 +51,12 @@ interface Props {
   live: boolean;
   /** The organiser's chosen colour; undefined keeps the default look. */
   color?: string;
+  /** What the room is for (food, wc…), drawn before its name. */
+  icon?: string;
   onSelect: (code: string) => void;
 }
 
-export function Room3D({ room, name, W, H, height, selected, live, color, onSelect }: Props) {
+export function Room3D({ room, name, W, H, height, selected, live, color, icon, onSelect }: Props) {
   const [hovered, setHovered] = useState(false);
   useCursor(hovered);
 
@@ -113,7 +116,7 @@ export function Room3D({ room, name, W, H, height, selected, live, color, onSele
       >
         <button
           onClick={() => onSelect(room.code)}
-          className={`rounded-chip px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${
+          className={`inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${
             selected
               ? "bg-magenta text-white"
               : live
@@ -121,6 +124,8 @@ export function Room3D({ room, name, W, H, height, selected, live, color, onSele
                 : "border border-line bg-white text-ink"
           }`}
         >
+          {/* Decorative: the name next to it says which room this is. */}
+          {isRoomIcon(icon) && <RoomIcon icon={icon} className="size-3.5" />}
           {name}
         </button>
       </Html>

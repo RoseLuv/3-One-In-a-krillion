@@ -1,5 +1,5 @@
 import { Html, useCursor } from "@react-three/drei";
-import type { ThreeEvent } from "@react-three/fiber";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useState } from "react";
 import * as THREE from "three";
 import type { MapRoom, Point } from "../../api/types";
@@ -59,6 +59,9 @@ interface Props {
 export function Room3D({ room, name, W, H, height, selected, live, color, icon, onSelect }: Props) {
   const [hovered, setHovered] = useState(false);
   useCursor(hovered);
+  // <Html> attaches to this element. If it mounts before the canvas has connected, it is
+  // detached and re-created moments later, which can leave a label blank.
+  const connected = useThree((state) => state.events.connected);
 
   // polygon normalized 0..1 → world units
   const shape = useMemo(() => {
@@ -109,26 +112,28 @@ export function Room3D({ room, name, W, H, height, selected, live, color, icon, 
           />
         ))}
       </group>
-      <Html
-        position={[anchorX * W, SLAB_HEIGHT + height + 0.3, anchorY * H]}
-        center
-        zIndexRange={[10, 0]}
-      >
-        <button
-          onClick={() => onSelect(room.code)}
-          className={`inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${
-            selected
-              ? "bg-magenta text-white"
-              : live
-                ? "bg-pink-on-dark text-plum-900"
-                : "border border-line bg-white text-ink"
-          }`}
+      {connected && (
+        <Html
+          position={[anchorX * W, SLAB_HEIGHT + height + 0.3, anchorY * H]}
+          center
+          zIndexRange={[10, 0]}
         >
-          {/* Decorative: the name next to it says which room this is. */}
-          {isRoomIcon(icon) && <RoomIcon icon={icon} className="size-3.5" />}
-          {name}
-        </button>
-      </Html>
+          <button
+            onClick={() => onSelect(room.code)}
+            className={`inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${
+              selected
+                ? "bg-magenta text-white"
+                : live
+                  ? "bg-pink-on-dark text-plum-900"
+                  : "border border-line bg-white text-ink"
+            }`}
+          >
+            {/* Decorative: the name next to it says which room this is. */}
+            {isRoomIcon(icon) && <RoomIcon icon={icon} className="size-3.5" />}
+            {name}
+          </button>
+        </Html>
+      )}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Loading } from "./components/ui";
 import { MyFavorites } from "./features/favorites/MyFavorites";
 import { EventHome } from "./features/home/EventHome";
@@ -21,12 +21,16 @@ const AdminApp = lazy(() => import("./features/admin/AdminApp"));
 function NotFound() {
   const { t } = useI18n();
   usePageMeta({ title: t("notFound.body"), noIndex: true });
+  // A mistyped address inside an event must not lead to the other events.
+  const inEvent = useLocation().pathname.startsWith("/e/");
   return (
     <main className="p-8 text-center">
       <p className="mb-3">{t("notFound.body")}</p>
-      <Link to="/" className="btn-outline">
-        {t("common.allEvents")}
-      </Link>
+      {!inEvent && (
+        <Link to="/" className="btn-outline">
+          {t("common.allEvents")}
+        </Link>
+      )}
     </main>
   );
 }

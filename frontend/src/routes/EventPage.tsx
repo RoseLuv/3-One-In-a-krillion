@@ -1,8 +1,7 @@
-import { Link, NavLink, Outlet, useLocation, useParams } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useParams } from "react-router-dom";
 import { useEvent, useMaterials, useRooms, useSessions, useSpeakers } from "../api/public";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import {
-  ArrowLeftIcon,
   CalendarIcon,
   GridIcon,
   HeartIcon,
@@ -84,9 +83,6 @@ export function EventPage() {
     return (
       <main className="mx-auto max-w-3xl space-y-3 p-4">
         {error ? <ErrorNote error={error} /> : <Loading label={t("common.loading")} />}
-        <Link to="/" className="btn-outline">
-          {t("common.allEvents")}
-        </Link>
       </main>
     );
   }
@@ -118,13 +114,6 @@ export function EventPage() {
           className="on-plum fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-[22px] bg-plum-900 text-white shadow-[0_14px_34px_rgba(42,11,51,.35)] md:sticky md:inset-auto md:top-0 md:mx-0 md:h-dvh md:w-56 md:max-w-none md:shrink-0 md:self-start md:overflow-y-auto md:rounded-none md:shadow-none"
         >
           <div className="hidden space-y-2 border-b border-plum-line px-5 pt-3 pb-4 md:block">
-            <Link
-              to="/"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm text-on-dark-muted hover:text-white"
-            >
-              <ArrowLeftIcon className="size-4" />
-              {t("common.allEvents")}
-            </Link>
             <p className="section-title">{event.data.name}</p>
             <LanguageSwitcher />
           </div>

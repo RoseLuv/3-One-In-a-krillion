@@ -3,7 +3,6 @@ import type { Session } from "../../api/types";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { Confetti, Orbit } from "../../components/Decor";
 import {
-  ArrowLeftIcon,
   CalendarIcon,
   CheckIcon,
   ChevronRightIcon,
@@ -43,21 +42,8 @@ function useRoomText() {
 
 function TopBar({ onPlum = false }: { onPlum?: boolean }) {
   const { event } = useEventData();
-  const { t } = useI18n();
   return (
     <div className="flex items-center gap-3">
-      <Link
-        to="/"
-        aria-label={t("common.allEvents")}
-        title={t("common.allEvents")}
-        className={
-          onPlum
-            ? "flex size-11 shrink-0 items-center justify-center rounded-full bg-plum-800 transition-colors hover:bg-plum-line md:hidden"
-            : "icon-btn md:hidden"
-        }
-      >
-        <ArrowLeftIcon />
-      </Link>
       <p className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight font-bold tracking-[0.04em] uppercase">
         {event.name}
       </p>

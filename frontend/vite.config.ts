@@ -10,9 +10,6 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       // Same origin for the API, so cookies, images and calendar links just work.
       proxy: { "/api": env.API_PROXY_TARGET || "http://localhost:8000" },
-      // Docker bind mounts on Windows emit no inotify events, so Vite never
-      // notices edits without polling.
-      watch: { usePolling: true, interval: 300 },
     },
   };
 });

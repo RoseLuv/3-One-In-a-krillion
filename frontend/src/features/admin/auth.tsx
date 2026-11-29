@@ -57,7 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext value={value}>{children}</AuthContext>;
 }
 
-export function RequireAuth() {
+/** `bare` leaves out the organiser header, for a page that visitors look at. */
+export function RequireAuth({ bare = false }: { bare?: boolean }) {
   const { state, logout } = useAuth();
   const location = useLocation();
 
@@ -65,6 +66,7 @@ export function RequireAuth() {
   if (state.status === "out") {
     return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
   }
+  if (bare) return <Outlet />;
   return (
     <>
       <AdminHeader email={state.email} onLogout={() => void logout()} />

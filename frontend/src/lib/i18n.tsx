@@ -232,6 +232,12 @@ const en = {
   "roomIcon.wardrobe": "Cloakroom",
   "roomIcon.expo": "Exhibition",
   "roomIcon.first_aid": "First aid",
+  "screen.welcome": "Welcome",
+  "screen.upNext": "Up next",
+  "screen.more": "+{count} more",
+  "screen.scan": "Scan to join in",
+  "screen.scanMap": "The schedule and venue map on your phone.",
+  "screen.scanRooms": "The schedule and rooms on your phone.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -443,6 +449,12 @@ const sk: Record<MessageKey, string> = {
   "roomIcon.wardrobe": "Šatňa",
   "roomIcon.expo": "Výstava",
   "roomIcon.first_aid": "Prvá pomoc",
+  "screen.welcome": "Vitajte",
+  "screen.upNext": "Bude nasledovať",
+  "screen.more": "+{count} ďalších",
+  "screen.scan": "Naskenujte a pridajte sa",
+  "screen.scanMap": "Program a mapa priestorov v telefóne.",
+  "screen.scanRooms": "Program a miestnosti v telefóne.",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = { en, sk };

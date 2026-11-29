@@ -44,6 +44,17 @@ export function AdminHeader({ email, onLogout }: { email: string; onLogout: () =
           </>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {current?.is_published && (
+            // A new tab, to move to the TV while the organiser area stays open here.
+            <a
+              href={`/admin/events/${current.id}/screen`}
+              target="_blank"
+              rel="noreferrer"
+              className={barLink}
+            >
+              TV screen
+            </a>
+          )}
           <Link to="/" className={barLink}>
             Public site
           </Link>

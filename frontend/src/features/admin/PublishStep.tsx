@@ -76,9 +76,19 @@ export function PublishStep({ event }: { event: AdminEvent }) {
             {event.is_published ? "Unpublish" : "Publish event"}
           </button>
           {event.is_published && (
-            <Link to={`/e/${event.slug}`} className="text-sm text-violet-700 hover:underline">
-              Open the public page
-            </Link>
+            <>
+              <Link to={`/e/${event.slug}`} className="text-sm text-violet-700 hover:underline">
+                Open the public page
+              </Link>
+              <a
+                href={`/admin/events/${event.id}/screen`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-violet-700 hover:underline"
+              >
+                Open the TV screen (QR code)
+              </a>
+            </>
           )}
         </div>
         <ErrorNote error={publish.error} />

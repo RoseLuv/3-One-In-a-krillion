@@ -1,3 +1,5 @@
+import { markServedFresh, markServedFromCache, recallResponse, rememberResponse } from "./offlineCache";
+
 export class ApiError extends Error {
   status: number;
 
@@ -44,6 +46,36 @@ export async function readResponse<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
+// Public GETs fall back to the last good response when the network is unreachable;
+// the organiser area and auth stay live-only.
+function cacheable(path: string, options?: RequestOptions): boolean {
+  const method = (options?.method ?? "GET").toUpperCase();
+  return (
+    method === "GET" &&
+    !options?.json &&
+    !options?.form &&
+    !path.startsWith("/api/admin") &&
+    !path.startsWith("/api/auth")
+  );
+}
+
 export async function request<T>(path: string, options?: RequestOptions): Promise<T> {
-  return readResponse<T>(await rawRequest(path, options));
+  const useCache = cacheable(path, options);
+  try {
+    const data = await readResponse<T>(await rawRequest(path, options));
+    if (useCache && data !== undefined) {
+      rememberResponse(path, data);
+      markServedFresh();
+    }
+    return data;
+  } catch (error) {
+    if (useCache && !(error instanceof ApiError)) {
+      const cached = recallResponse<T>(path);
+      if (cached !== null) {
+        markServedFromCache();
+        return cached;
+      }
+    }
+    throw error;
+  }
 }

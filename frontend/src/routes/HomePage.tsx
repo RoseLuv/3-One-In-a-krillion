@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEvents } from "../api/public";
+import { useOfflineView } from "../api/offlineCache";
 import type { EventSummary } from "../api/types";
 import { Orbit } from "../components/Decor";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
@@ -79,6 +80,7 @@ function EventCard({ event, now }: { event: EventSummary; now: Date }) {
 export function HomePage() {
   const { data, error, isPending } = useEvents();
   const { t } = useI18n();
+  const offline = useOfflineView();
   const now = useNow();
   usePageMeta({ title: SITE_NAME, description: t("home.description"), url: siteUrl("/") });
   return (
@@ -107,6 +109,11 @@ export function HomePage() {
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-3 px-5 py-5">
+        {offline && (
+          <p role="status" className="bg-amber-50 rounded-[18px] px-5 py-2 text-sm text-amber-900">
+            {t("common.offline")}
+          </p>
+        )}
         {isPending && <Loading label={t("common.loading")} />}
         <ErrorNote error={error} />
         {data?.length === 0 && <EmptyState>{t("home.empty")}</EmptyState>}

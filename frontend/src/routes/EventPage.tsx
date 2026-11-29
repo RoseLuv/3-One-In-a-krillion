@@ -14,6 +14,7 @@ import { EventDataContext } from "../features/schedule/eventData";
 import { useI18n } from "../lib/i18n";
 import { eventUrl, usePageMeta } from "../lib/pageMeta";
 import { formatDateRange } from "../lib/time";
+import { useOfflineView } from "../api/offlineCache";
 
 /** Shared navigation and data for /e/:slug/*. Each screen draws its own header. */
 export function EventPage() {
@@ -27,6 +28,7 @@ export function EventPage() {
   const { pathname } = useLocation();
   const { t } = useI18n();
   const error = event.error ?? rooms.error ?? sessions.error;
+  const offline = useOfflineView();
 
   // Every screen under /e/:slug is named here, so the tab title never goes stale.
   const section = pathname.split("/")[3] ?? "";
@@ -150,7 +152,12 @@ export function EventPage() {
         </nav>
         {/* The map is sized to the screen, so it needs no room to scroll past the bar. */}
         <main className={`min-w-0 flex-1 pb-28 ${section === "map" ? "md:pb-0" : "md:pb-8"}`}>
-          {error && (
+          {offline && (
+            <p role="status" className="bg-amber-50 px-5 py-2 text-sm text-amber-900">
+              {t("common.offline")}
+            </p>
+          )}
+          {error && !offline && (
             <p role="status" className="bg-amber-50 px-5 py-2 text-sm text-amber-900">
               {t("common.refreshFailed")}
             </p>

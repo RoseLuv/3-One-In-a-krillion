@@ -19,8 +19,23 @@ import { useNow } from "../../../lib/useNow";
 import { homeState } from "../../home/phase";
 
 // Nobody can scroll a TV, so each list is cut to what fits on one screen.
-const MAX_CURRENT = 3; // shared by the live sessions and those with no known end
-const MAX_NEXT = 3;
+const MAX_CURRENT = 4; // shared by the live sessions and those with no known end
+const MAX_NEXT_SLOTS = 2; // start times shown under "Up next"
+const MAX_NEXT = 4; // sessions shown under "Up next", over all its start times
+
+/** Parallel sessions sit side by side, as many columns as the screen fits. */
+const PARALLEL_GRID = "grid grid-cols-[repeat(auto-fill,minmax(14em,1fr))] gap-[0.45em]";
+
+/** Upcoming sessions grouped by start time; sessions that start together run in parallel. */
+function startSlots(upcoming: Session[]): Session[][] {
+  const slots: Session[][] = [];
+  for (const session of upcoming) {
+    const last = slots[slots.length - 1];
+    if (last && last[0].starts_at === session.starts_at) last.push(session);
+    else slots.push([session]);
+  }
+  return slots;
+}
 
 const sameRoom = (a: Session, b: Session) =>
   a.room_id !== null
@@ -107,17 +122,35 @@ function SessionRow({
   );
 }
 
-function Section({ title, hidden, children }: { title: string; hidden: number; children: ReactNode }) {
+function Section({
+  title,
+  hidden,
+  parallel = 0,
+  children,
+}: {
+  title: string;
+  hidden: number;
+  /** How many sessions run at once; from 2 up they are laid out side by side. */
+  parallel?: number;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
   return (
     <section className="space-y-[0.45em]">
       <h2 className="flex items-baseline justify-between gap-[1em] text-[0.8em] font-bold tracking-[0.08em] text-pink-on-dark uppercase">
-        {title}
+        <span>
+          {title}
+          {parallel > 1 && (
+            <span className="ml-[0.6em] rounded-full bg-pink-on-dark px-[0.6em] py-[0.1em] text-plum-900">
+              {t("screen.parallel", { count: parallel })}
+            </span>
+          )}
+        </span>
         {hidden > 0 && (
           <span className="text-on-dark-muted">{t("screen.more", { count: hidden })}</span>
         )}
       </h2>
-      <ul className="space-y-[0.45em]">{children}</ul>
+      <ul className={parallel > 1 ? PARALLEL_GRID : "space-y-[0.45em]"}>{children}</ul>
     </section>
   );
 }
@@ -159,6 +192,19 @@ function Agenda({ event, now }: { event: EventDetail; now: Date }) {
       : formatDay(dayKey(session.starts_at, zone));
   const inBreak = phase === "during" && live.length === 0 && started.length === 0;
 
+  // The next start times. The first always shows (cut to fit); a later one only if all
+  // of its parallel sessions fit, so a row never shows part of what runs at that time.
+  const nextSlots: Session[][] = [];
+  const nextShown: number[] = [];
+  let room = MAX_NEXT;
+  for (const slot of startSlots(upcoming).slice(0, MAX_NEXT_SLOTS)) {
+    if (nextSlots.length > 0 && slot.length > room) break;
+    const shown = Math.min(slot.length, room);
+    nextSlots.push(slot);
+    nextShown.push(shown);
+    room -= shown;
+  }
+
   return (
     <div className="space-y-[1em]">
       {phase === "before" && event.description && (
@@ -169,6 +215,7 @@ function Agenda({ event, now }: { event: EventDetail; now: Date }) {
         <Section
           title={t("schedule.happeningNow")}
           hidden={shownStarted.length > 0 ? 0 : hiddenCurrent}
+          parallel={live.length}
         >
           {shownLive.map((session) => (
             <SessionRow
@@ -200,20 +247,25 @@ function Agenda({ event, now }: { event: EventDetail; now: Date }) {
           {t("screen.nextStartsIn", { time: timeUntil(upcoming[0]) })}
         </p>
       )}
-      {upcoming.length > 0 && (
-        <Section title={t("screen.upNext")} hidden={0}>
-          {upcoming.slice(0, MAX_NEXT).map((session) => (
+      {/* One block per start time, so sessions that run in parallel are seen together. */}
+      {nextSlots.map((slot, i) => (
+        <Section
+          key={slot[0].starts_at}
+          title={`${i === 0 ? t("screen.upNext") : formatTime(slot[0].starts_at, zone)} · ${when(slot[0])}`}
+          hidden={slot.length - nextShown[i]}
+          parallel={slot.length}
+        >
+          {slot.slice(0, nextShown[i]).map((session) => (
             <SessionRow
               key={session.id}
               session={session}
               rooms={rooms.data}
               zone={zone}
-              note={when(session)}
               tone="next"
             />
           ))}
         </Section>
-      )}
+      ))}
     </div>
   );
 }

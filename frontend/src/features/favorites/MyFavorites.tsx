@@ -5,6 +5,7 @@ import { AppHeader } from "../../components/AppHeader";
 import { CalendarIcon, ChevronRightIcon, LinkIcon, PinIcon } from "../../components/icons";
 import { EmptyState, ErrorNote } from "../../components/ui";
 import { useI18n } from "../../lib/i18n";
+import { publicOrigin } from "../../lib/pageMeta";
 import { markDone } from "../../lib/readiness";
 import { formatShortDay, groupByDay, zoneAbbreviation } from "../../lib/time";
 import { useNow } from "../../lib/useNow";
@@ -153,7 +154,7 @@ function CalendarCard({ token }: { token: string }) {
           </select>
         </label>
         <CopyButton
-          text={window.location.origin + feedPath}
+          text={publicOrigin() + feedPath}
           label={t("common.copyLink")}
           onCopied={added}
         />
@@ -200,7 +201,7 @@ function OtherDevice({ token, slug }: { token: string; slug: string }) {
       <h2 className="text-[15px] font-semibold">{t("fav.anotherDevice")}</h2>
       <p className="text-xs text-muted">{t("fav.anotherDeviceBody")}</p>
       <CopyButton
-        text={`${window.location.origin}/e/${slug}/favorites?t=${token}`}
+        text={`${publicOrigin()}/e/${slug}/favorites?t=${token}`}
         label={t("fav.copyFavorites")}
       />
     </section>

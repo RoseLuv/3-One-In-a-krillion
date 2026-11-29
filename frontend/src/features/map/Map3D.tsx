@@ -52,6 +52,7 @@ export default function Map3D({
   imageHeight,
   geometry,
   roomNames,
+  roomColors,
   selected,
   liveCodes,
   onSelect,
@@ -90,6 +91,7 @@ export default function Map3D({
               height={roomHeight(room)}
               selected={room.code === selected}
               live={liveCodes.has(room.code)}
+              color={roomColors?.get(room.code)}
               onSelect={onSelect}
             />
           ))}

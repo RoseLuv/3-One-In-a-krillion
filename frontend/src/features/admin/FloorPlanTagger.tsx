@@ -12,7 +12,7 @@ import { ErrorNote, Field } from "../../components/ui";
 import { AiPlanAssist, type ProposedRoom } from "./AiPlanAssist";
 import { hasContent } from "../map/drawing";
 import { DrawingLayer } from "../map/DrawingLayer";
-import { polygonPath } from "../map/geometry";
+import { isHexColor, polygonPath, randomRoomColor } from "../map/geometry";
 import { ROOM_CODE_HINT, ROOM_CODE_PATTERN } from "./RoomsEditor";
 import { OriginalPlanControls, useOriginalPlan } from "./OriginalPlan";
 import { useAdminMutation } from "./useAdminMutation";
@@ -24,6 +24,7 @@ interface Tag {
   name: string;
   location_text: string;
   capacity: string;
+  color: string;
   outline: Point[];
   /** Set while an AI-proposed room is unsaved: how sure the AI was of its outline. */
   aiConfidence?: number;
@@ -65,6 +66,7 @@ const tagFromRoom = (room: AdminRoom): Tag => ({
   name: room.name,
   location_text: room.location_text,
   capacity: room.capacity?.toString() ?? "",
+  color: room.color ?? "",
   outline: room.outline ?? [],
 });
 
@@ -155,6 +157,7 @@ export function FloorPlanTagger({
             name: t.name.trim(),
             location_text: t.location_text,
             capacity: t.capacity ? Number(t.capacity) : null,
+            color: t.color,
             outline: t.outline,
           })),
         },
@@ -171,7 +174,7 @@ export function FloorPlanTagger({
     const key = `new-${nextKey.current++}`;
     setTags((all) => [
       ...all,
-      { key, id: null, code: "", name: "", location_text: "", capacity: "", outline },
+      { key, id: null, code: "", name: "", location_text: "", capacity: "", color: "", outline },
     ]);
     setSelectedKey(key);
     setDraft(null);
@@ -203,6 +206,7 @@ export function FloorPlanTagger({
         name: "",
         location_text: "",
         capacity: "",
+        color: "",
         outline: r.outline,
         aiConfidence: r.confidence,
       })),
@@ -632,6 +636,34 @@ export function FloorPlanTagger({
                 />
               </Field>
             </div>
+            <Field label="Map colour" hint="Shown as this room's fill on the participant map.">
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  aria-label="Pick a map colour"
+                  className="size-11 shrink-0 cursor-pointer rounded-control border border-line bg-white p-1"
+                  value={isHexColor(selected.color) ? selected.color : "#6d28d9"}
+                  onChange={(e) => updateTag(selected.key, { color: e.target.value })}
+                />
+                <input
+                  className="input font-mono"
+                  placeholder="#6d28d9"
+                  spellCheck={false}
+                  maxLength={7}
+                  value={selected.color}
+                  onChange={(e) => updateTag(selected.key, { color: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn-outline size-11 shrink-0 px-0 text-[11px]"
+                  title="Clear this room's colour"
+                  aria-label="Clear this room's colour"
+                  onClick={() => updateTag(selected.key, { color: "" })}
+                >
+                  Clear
+                </button>
+              </div>
+            </Field>
             <div className="flex gap-2">
               {saveButton}
               <button
@@ -654,7 +686,22 @@ export function FloorPlanTagger({
         )}
 
         <div className="card space-y-2">
-          <h3 className="text-sm font-bold">Tagged on this floor ({tags.length})</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold">Tagged on this floor ({tags.length})</h3>
+            {tags.length > 0 && (
+              <button
+                className="btn-outline px-2.5 py-1 text-xs"
+                title="Give every room on this floor its own colour"
+                onClick={() =>
+                  setTags((all) =>
+                    all.map((t) => ({ ...t, color: randomRoomColor(t.code.trim() || t.key) })),
+                  )
+                }
+              >
+                Random colours
+              </button>
+            )}
+          </div>
           {tags.length === 0 && <p className="text-sm text-muted">Draw your first room.</p>}
           <ul className="max-h-56 space-y-1 overflow-y-auto">
             {tags.map((tag) => {
@@ -671,6 +718,11 @@ export function FloorPlanTagger({
                       setSelectedKey(tag.key);
                     }}
                   >
+                    <span
+                      className="size-3 shrink-0 rounded-full border border-line-soft"
+                      style={{ background: isHexColor(tag.color) ? tag.color : "#e9e2ef" }}
+                      aria-label={isHexColor(tag.color) ? `Colour ${tag.color}` : "No colour"}
+                    />
                     <strong className="font-mono text-xs text-magenta-700">
                       {tag.code || "(no code)"}
                     </strong>

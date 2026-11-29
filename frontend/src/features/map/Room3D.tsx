@@ -48,10 +48,12 @@ interface Props {
   height: number;
   selected: boolean;
   live: boolean;
+  /** The organiser's chosen colour; undefined keeps the default look. */
+  color?: string;
   onSelect: (code: string) => void;
 }
 
-export function Room3D({ room, name, W, H, height, selected, live, onSelect }: Props) {
+export function Room3D({ room, name, W, H, height, selected, live, color, onSelect }: Props) {
   const [hovered, setHovered] = useState(false);
   useCursor(hovered);
 
@@ -66,7 +68,12 @@ export function Room3D({ room, name, W, H, height, selected, live, onSelect }: P
   }, [room.polygon, W, H]);
 
   const corners: Point[] = room.polygon.map(([x, y]) => [x * W, y * H]);
-  const color = selected ? MAP_COLORS.selected : live ? MAP_COLORS.live : MAP_COLORS.idle3d;
+  // Selected and live states win over the organiser's colour; it fills idle rooms.
+  const slabColor = selected
+    ? MAP_COLORS.selected
+    : live
+      ? MAP_COLORS.live
+      : color ?? MAP_COLORS.idle3d;
   const [anchorX, anchorY] = room.label_anchor;
 
   return (
@@ -84,7 +91,7 @@ export function Room3D({ room, name, W, H, height, selected, live, onSelect }: P
       >
         <mesh rotation-x={-Math.PI / 2}>
           <extrudeGeometry args={[shape, { depth: SLAB_HEIGHT, bevelEnabled: false }]} />
-          <meshStandardMaterial color={color} transparent opacity={hovered ? 0.85 : 0.65} />
+          <meshStandardMaterial color={slabColor} transparent opacity={hovered ? 0.85 : 0.65} />
         </mesh>
         {corners.map((corner, i) => (
           <WallSegment
@@ -94,7 +101,7 @@ export function Room3D({ room, name, W, H, height, selected, live, onSelect }: P
             base={SLAB_HEIGHT}
             height={height}
             thickness={WALL_THICKNESS}
-            color={color}
+            color={slabColor}
             opacity={0.4}
           />
         ))}

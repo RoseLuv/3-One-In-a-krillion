@@ -30,6 +30,8 @@ class RoomOut(BaseModel):
     location_text: str
     capacity: int | None
     layout: dict[str, Any] | None = None  # interior, see app/schemas/layout.py
+    # Manager-chosen "#rrggbb" for the map, or NULL for the default colour.
+    color: str | None = None
 
 
 class SessionOut(BaseModel):

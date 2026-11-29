@@ -63,6 +63,9 @@ export function MapView({ plans }: { plans: FloorPlan[] }) {
     imageHeight: plan.image_h,
     geometry: plan.geometry,
     roomNames: new Map(rooms.map((r) => [r.code, r.name])),
+    roomColors: new Map(
+      rooms.flatMap((r) => (r.color ? [[r.code, r.color] as const] : [])),
+    ),
     layouts: new Map(rooms.flatMap((r) => (r.layout ? [[r.code, r.layout] as const] : []))),
     selected,
     start: startRoom ? { code: startRoom.code, label: t("map.start") } : null,

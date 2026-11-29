@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Drawing, RoomLayout, MapGeometry } from "../../api/types";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "../../components/icons";
 import { DrawingLayer } from "./DrawingLayer";
-import { MAP_COLORS, polygonPath } from "./geometry";
+import { MAP_COLORS, hexWithAlpha, polygonPath } from "./geometry";
 import { usePanZoom } from "./usePanZoom";
 
 export interface MapProps {
@@ -13,6 +13,8 @@ export interface MapProps {
   geometry: MapGeometry;
   /** Room code → display name. */
   roomNames: Map<string, string>;
+  /** Room code → the organiser's chosen colour; rooms missing here use the default. */
+  roomColors?: Map<string, string>;
   selected: string | null;
   /** Where the participant is coming from, marked in the 2D view. */
   start?: { code: string; label: string } | null;
@@ -44,6 +46,7 @@ export function Map2D({
   imageHeight,
   geometry,
   roomNames,
+  roomColors,
   selected,
   start,
   liveCodes,
@@ -76,20 +79,24 @@ export function Map2D({
           const isSelected = room.code === selected;
           const isLive = liveCodes.has(room.code);
           const isStart = !isSelected && room.code === start?.code;
+          // A coloured room keeps its identity at the idle fill's low opacity.
+          const roomColor = roomColors?.get(room.code);
           const color = isSelected
             ? MAP_COLORS.selected
             : isStart
               ? MAP_COLORS.idle
               : isLive
                 ? MAP_COLORS.live
-                : MAP_COLORS.idle;
+                : roomColor
+                  ? hexWithAlpha(roomColor, 0.5)
+                  : MAP_COLORS.idle;
           const name = roomNames.get(room.code) ?? room.code;
           return (
             <path
               key={room.code}
               d={polygonPath(room.polygon, imageWidth, imageHeight)}
               fill={color}
-              fillOpacity={isSelected ? 0.5 : isStart ? 0.35 : isLive ? 0.4 : 0.1}
+              fillOpacity={isSelected ? 0.5 : isStart ? 0.35 : isLive ? 0.4 : roomColor ? 0.85 : 0.1}
               // The pale live fill needs a darker edge to stand out.
               stroke={isLive && !isSelected && !isStart ? MAP_COLORS.selected : color}
               strokeWidth={isSelected || isStart ? 3 : 1.5}

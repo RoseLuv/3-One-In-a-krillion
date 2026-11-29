@@ -1,7 +1,16 @@
 from datetime import date, datetime
+import re
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    EmailStr,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.models import AIJob, Event, FloorPlan, Room, Session
 from app.services.scheduling import is_valid_timezone, utc_to_local
@@ -32,6 +41,19 @@ RoomCode = Annotated[
     str,
     StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$"),
 ]
+# "#rrggbb", lower-cased; empty string means "no colour".
+def _clean_color(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip().lower()
+    if not value:
+        return None
+    if not re.fullmatch(r"#[0-9a-f]{6}", value):
+        raise ValueError("Use a hex colour like #ff8fcb")
+    return value
+
+
+HexColor = Annotated[str | None, BeforeValidator(_clean_color)]
 
 
 def _reject_nulls(model: BaseModel, nullable: set[str]) -> None:
@@ -120,6 +142,7 @@ class RoomIn(BaseModel):
     name: Name
     location_text: Text500 = ""
     capacity: int | None = Field(None, ge=0, le=1_000_000)
+    color: HexColor | None = None
 
 
 class RoomPatch(BaseModel):
@@ -127,10 +150,11 @@ class RoomPatch(BaseModel):
     name: Name | None = None
     location_text: Text500 | None = None
     capacity: int | None = Field(None, ge=0, le=1_000_000)
+    color: HexColor | None = None
 
     @model_validator(mode="after")
     def _nulls(self) -> "RoomPatch":
-        _reject_nulls(self, {"capacity"})
+        _reject_nulls(self, {"capacity", "color"})
         return self
 
 

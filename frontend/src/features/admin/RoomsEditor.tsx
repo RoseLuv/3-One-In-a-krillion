@@ -2,6 +2,7 @@ import { useState } from "react";
 import { adminRequest, useAdminRooms } from "../../api/admin";
 import type { AdminRoom } from "../../api/types";
 import { Badge, EmptyState, ErrorNote, Field, Loading } from "../../components/ui";
+import { isHexColor } from "../map/geometry";
 import { useAdminMutation } from "./useAdminMutation";
 
 export const ROOM_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/;
@@ -22,6 +23,7 @@ function RoomForm({
   const [name, setName] = useState(room?.name ?? "");
   const [location, setLocation] = useState(room?.location_text ?? "");
   const [capacity, setCapacity] = useState(room?.capacity?.toString() ?? "");
+  const [color, setColor] = useState(room?.color ?? "");
 
   const save = useAdminMutation(
     eventId,
@@ -33,6 +35,7 @@ function RoomForm({
           name,
           location_text: location,
           capacity: capacity ? Number(capacity) : null,
+          color,
         },
       }),
     onDone,
@@ -69,6 +72,36 @@ function RoomForm({
           value={capacity}
           onChange={(e) => setCapacity(e.target.value)}
         />
+      </Field>
+      <Field label="Map colour (optional)" hint="Fills this room on the participant map.">
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            aria-label="Pick a map colour"
+            className="size-11 shrink-0 cursor-pointer rounded-control border border-line bg-white p-1"
+            value={isHexColor(color) ? color : "#6d28d9"}
+            onChange={(e) => setColor(e.target.value)}
+          />
+          <input
+            className="input font-mono"
+            placeholder="#6d28d9"
+            spellCheck={false}
+            maxLength={7}
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+          />
+          {color && (
+            <button
+              type="button"
+              className="btn-outline size-11 shrink-0 px-0 text-[11px]"
+              title="Clear this room's colour"
+              aria-label="Clear this room's colour"
+              onClick={() => setColor("")}
+            >
+              Clear
+            </button>
+          )}
+        </div>
       </Field>
       {room?.floor_plan_id && code !== room.code && (
         <p className="text-sm text-amber-800 sm:col-span-4">
@@ -125,6 +158,11 @@ export function RoomsEditor({ eventId }: { eventId: number }) {
             </li>
           ) : (
             <li key={room.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+              <span
+                className="size-3.5 shrink-0 rounded-full border border-line-soft"
+                style={{ background: isHexColor(room.color) ? room.color : "#e9e2ef" }}
+                aria-label={isHexColor(room.color) ? `Colour ${room.color}` : "No colour"}
+              />
               <Badge>{room.code}</Badge>
               <div className="min-w-0 flex-1">
                 <span className="font-medium">{room.name}</span>

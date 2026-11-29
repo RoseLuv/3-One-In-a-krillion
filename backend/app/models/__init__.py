@@ -115,6 +115,8 @@ class Room(Base):
     capacity: Mapped[int | None] = mapped_column(Integer)
     # Interior (stage, seating, tables) in metres; see app/schemas/layout.py.
     layout: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # Appearance only: "#rrggbb" chosen by the manager, or NULL for the default colour.
+    color: Mapped[str | None] = mapped_column(String(7))
 
 
 class Session(Base):

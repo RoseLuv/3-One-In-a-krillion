@@ -24,6 +24,8 @@ export interface Room {
   location_text: string;
   capacity: number | null;
   layout: RoomLayout | null;
+  /** Manager-chosen "#rrggbb" for the map, or null for the default colour. */
+  color: string | null;
 }
 
 // Room interiors, in metres inside the room's frame (see backend app/schemas/layout.py)

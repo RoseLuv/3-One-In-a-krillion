@@ -51,6 +51,11 @@ async def manager_id_for_seed(email: str) -> int:
             if summary.get("floor_plan")
             else "  floor plan: (skipped)\n"
         )
+        + (
+            f"  interior: {summary['interior']} (seats {summary['seats']})\n"
+            if summary.get("interior")
+            else ""
+        )
         + f"  public page: http://localhost:5173/e/{event.slug}"
     )
     return event.id

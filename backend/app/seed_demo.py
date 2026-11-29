@@ -14,8 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Event, FloorPlan, Material, Room, Session, Speaker, utcnow
 from app.schemas.admin import EventCreate, RoomIn, SessionIn
+from app.schemas.layout import LayoutItem, RoomLayout
 from app.schemas.materials import MaterialIn, SpeakerIn, speaker_key
-from app.services.mock_plan import build_mock_plan
+from app.services.layout import RoomFrame, check_layout, room_frame, seat_count
+from app.services.mock_plan import MockPlan, build_mock_plan
 from app.services.storage import get_storage, new_key
 from app.services.scheduling import local_to_utc
 
@@ -187,6 +189,46 @@ def _materials() -> list[dict[str, Any]]:
     ]
 
 
+# A hand-made interior for exactly one room, Grand Hall A. Coordinates are metres
+# in the room's frame (see app/schemas/layout.py): the frame's width is the room's
+# real width, and seating blocks expand into seats the same way the admin API
+# saves them, so the seat count matches the capacity shown in the organiser area.
+HALL_A_LAYOUT = RoomLayout(
+    width_m=34.0,
+    source="manual",
+    items=[
+        LayoutItem(id="stage", kind="stage", x=17.0, y=4.0, w=14.0, d=6.0, label="Stage"),
+        LayoutItem(id="screen", kind="screen", x=17.0, y=0.6, w=12.0, d=0.5, label="Screen"),
+        LayoutItem(
+            id="seating", kind="seating", style="theater", aisle_every=6,
+            x=17.0, y=17.5, w=26.0, d=13.0, label="Theatre seating",
+        ),
+        LayoutItem(id="lectern", kind="lectern", x=17.0, y=8.0, w=1.0, d=0.8, label="Lectern"),
+        LayoutItem(id="bar", kind="bar", x=31.5, y=16.0, w=2.5, d=4.0, label="Bar"),
+        LayoutItem(id="sofa", kind="sofa", x=31.5, y=23.5, w=2.5, d=4.0, label="Lounge sofa"),
+        LayoutItem(id="plant-1", kind="plant", x=3.0, y=4.0, w=1.2, d=1.2, label="Plant"),
+        LayoutItem(id="plant-2", kind="plant", x=3.0, y=24.5, w=1.2, d=1.2, label="Plant"),
+    ],
+)
+
+
+def _hall_a_frame(mock: MockPlan, width_m: float) -> RoomFrame:
+    """Grand Hall A's shape in metres, from the mock plan's built outline."""
+    return room_frame(mock.outlines["HALL-A"], mock.width, mock.height, width_m)
+
+
+def _hall_a_layout(mock: MockPlan) -> RoomLayout:
+    """Validate the seeded interior against the room's real frame, like the admin API."""
+    frame = _hall_a_frame(mock, HALL_A_LAYOUT.width_m)
+    layout, problems = check_layout(HALL_A_LAYOUT, frame)
+    if problems:
+        raise RuntimeError(f"The seeded Grand Hall A interior does not fit the room: {problems}")
+    seats = seat_count(layout, frame)
+    if seats < 300:
+        raise RuntimeError(f"The seeded Grand Hall A interior seats only {seats}.")
+    return layout
+
+
 def _speakers() -> list[SpeakerIn]:
     return [
         SpeakerIn(
@@ -235,6 +277,11 @@ def _speakers() -> list[SpeakerIn]:
 async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) -> dict[str, Any]:
     from app.routers.admin.events import _unique_slug  # keeps the other CLI commands light
 
+    # Validate the interior first: a seed run must not start writing when its
+    # own test data is broken.
+    mock = build_mock_plan()
+    layout = _hall_a_layout(mock)
+
     first_day = date.today() + timedelta(days=DAYS_AHEAD)
     second_day = first_day + timedelta(days=1)
     event_in = EventCreate(
@@ -268,7 +315,6 @@ async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) ->
     # all derived from the same rectangles, so the map works without an AI provider.
     plan = None
     try:
-        mock = build_mock_plan()
         storage = get_storage()
         source_key = new_key(event.id, "plans/source", "png")
         image_key = new_key(event.id, "plans/rendered", "png")
@@ -293,6 +339,13 @@ async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) ->
             room = room_by_code[code]
             room.floor_plan_id = plan.id
             room.outline = outline
+        # Interior for exactly one room, Grand Hall A; mirrors PUT /rooms/{id}/layout
+        # (same schemas, same checks), so the 3D interior view works out of the box.
+        hall_a = room_by_code["HALL-A"]
+        hall_a.layout = layout.model_dump(mode="json")
+        hall_a.capacity = seat_count(
+            layout, _hall_a_frame(mock, layout.width_m)
+        )
     except Exception as exc:  # the plan is a bonus; the seeded event must still survive
         if plan is not None:
             await db.rollback_nested()
@@ -363,4 +416,8 @@ async def seed_demo(db: AsyncSession, owner_id: int, *, publish: bool = True) ->
         "materials": len(materials),
         "speakers": len(speakers),
         "floor_plan": plan.label if plan else None,
+        "interior": "Grand Hall A" if plan else None,
+        "seats": seat_count(layout, room_frame(mock.outlines["HALL-A"], mock.width, mock.height, layout.width_m))
+        if plan
+        else 0,
     }

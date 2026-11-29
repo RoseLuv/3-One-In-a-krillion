@@ -1,4 +1,5 @@
 import type { EventDetail, Room, Session } from "../../api/types";
+import { publicOrigin } from "../../lib/pageMeta";
 import { roomPath } from "./eventData";
 
 const compactUtc = (iso: string) =>
@@ -29,7 +30,7 @@ export function googleCalendarUrl(
     details: [
       session.description,
       session.ends_at ? "" : "End time not announced.",
-      window.location.origin + path,
+      publicOrigin() + path,
     ]
       .filter(Boolean)
       .join("\n\n"),

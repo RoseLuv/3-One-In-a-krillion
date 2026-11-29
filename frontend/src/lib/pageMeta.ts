@@ -97,8 +97,18 @@ export function usePageMeta({ title, description, url, image, jsonLd, type, noIn
   }, [documentTitle, description, canonical, image, jsonLd, type, noIndex]);
 }
 
+/**
+ * The address participants reach this site at. Usually the page's own origin, but a
+ * public address (VITE_PUBLIC_URL, e.g. a tunnel) wins, so QR codes and shared links
+ * made on the organiser's laptop at localhost still open on phones.
+ */
+export function publicOrigin(): string {
+  const configured = (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.trim();
+  return configured ? configured.replace(/\/+$/, "") : window.location.origin;
+}
+
 export function siteUrl(path: string): string {
-  return new URL(path, window.location.origin).href;
+  return new URL(path, publicOrigin()).href;
 }
 
 /** An absolute event address without the favorites token that may be in the URL. */

@@ -236,7 +236,7 @@ def _speakers() -> list[SpeakerIn]:
             headline="Chief architect, Analytical Engines Ltd.",
             bio="Ada designs scheduling systems for venues of every size and maintains the "
             "open-source floor-plan toolkit behind this event's map.",
-            photo_url="https://example.com/photos/speakers/ada.jpg",
+            photo_url="https://picsum.photos/seed/ada/200",
             link_url="https://example.com/speakers/ada",
         ),
         SpeakerIn(
@@ -244,7 +244,7 @@ def _speakers() -> list[SpeakerIn]:
             headline="Database reliability lead, COBOL Corp.",
             bio="Grace keeps a multi-tenant Postgres fleet fast and has strong opinions about "
             "connection pools. She has never lost a publication morning.",
-            photo_url="https://example.com/photos/speakers/grace.jpg",
+            photo_url="https://picsum.photos/seed/grace/200",
             link_url="https://example.com/speakers/grace",
         ),
         SpeakerIn(
@@ -252,7 +252,7 @@ def _speakers() -> list[SpeakerIn]:
             headline="Professor emeritus of shortest paths",
             bio="Edsger studies the routes people actually take through buildings, which are "
             "rarely the shortest ones.",
-            photo_url="https://example.com/photos/speakers/edsger.jpg",
+            photo_url="https://picsum.photos/seed/edsger/200",
             link_url="https://example.com/speakers/edsger",
         ),
         SpeakerIn(
@@ -260,7 +260,7 @@ def _speakers() -> list[SpeakerIn]:
             headline="Network engineer; workshop teacher",
             bio="Radia invents protocols that survive bad networks and teaches hands-on "
             "workshops that survive bad projectors.",
-            photo_url="https://example.com/photos/speakers/radia.jpg",
+            photo_url="https://picsum.photos/seed/radia/200",
             link_url="https://example.com/speakers/radia",
         ),
         SpeakerIn(
@@ -268,7 +268,7 @@ def _speakers() -> list[SpeakerIn]:
             headline="Frontend engineer and map maker",
             bio="Linus builds the 2D and 3D venue maps for this event and will tell you "
             "exactly which parts of Three.js he does not use.",
-            photo_url="https://example.com/photos/speakers/linus.jpg",
+            photo_url="https://picsum.photos/seed/linus/200",
             link_url="https://example.com/speakers/linus",
         ),
     ]

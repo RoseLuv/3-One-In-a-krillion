@@ -114,7 +114,8 @@ export function TimelineGrid({
               <div
                 key={session.id}
                 title={session.title}
-                className={`absolute overflow-hidden rounded-chip border p-1 text-xs ${
+                // Only slightly rounded: a pill shape this tall would clip the text.
+                className={`absolute overflow-hidden rounded-[10px] border px-2.5 py-1.5 text-xs ${
                   isLive(session, now)
                     ? "border-[1.5px] border-magenta bg-magenta-tint"
                     : "border-violet-line bg-violet-tint"
@@ -122,8 +123,9 @@ export function TimelineGrid({
                 style={{
                   top: top(start),
                   height: Math.max(24, (end - start) * PX_PER_MINUTE - 2),
-                  left: `${(lane / column.lanes) * 100}%`,
-                  width: `${100 / column.lanes}%`,
+                  // 3px either side keeps neighbouring blocks apart.
+                  left: `calc(${(lane / column.lanes) * 100}% + 3px)`,
+                  width: `calc(${100 / column.lanes}% - 6px)`,
                 }}
               >
                 <div className="flex items-start gap-1">

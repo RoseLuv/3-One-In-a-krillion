@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { useRooms, useSessions } from "../../../api/public";
 import type { EventDetail, Room, Session } from "../../../api/types";
 import { PinIcon } from "../../../components/icons";
-import { qrUrl } from "../../../components/QrCode";
 import { ErrorNote, Loading } from "../../../components/ui";
 import { useI18n } from "../../../lib/i18n";
 import { eventUrl } from "../../../lib/pageMeta";
+import { qrUrl } from "../../../lib/qr";
 import {
   dayKey,
   formatDay,
@@ -19,50 +19,87 @@ import { useNow } from "../../../lib/useNow";
 import { homeState } from "../../home/phase";
 
 // Nobody can scroll a TV, so each list is cut to what fits on one screen.
-const MAX_LIVE = 3;
+const MAX_CURRENT = 3; // shared by the live sessions and those with no known end
 const MAX_NEXT = 3;
+
+const sameRoom = (a: Session, b: Session) =>
+  a.room_id !== null
+    ? a.room_id === b.room_id
+    : a.room_label_raw !== "" && b.room_id === null && a.room_label_raw === b.room_label_raw;
+
+/**
+ * Today's sessions that have started and have no end time, newest first. They may or
+ * may not still be running, so each is listed until another one starts in its room.
+ */
+function startedWithoutEnd(sessions: Session[], now: Date, zone: string): Session[] {
+  const hasStarted = (s: Session) => Date.parse(s.starts_at) <= now.getTime();
+  const today = dayKey(now, zone);
+  return sessions
+    .filter((s) => !s.ends_at && hasStarted(s) && dayKey(s.starts_at, zone) === today)
+    .filter(
+      (s) =>
+        !sessions.some(
+          (other) =>
+            sameRoom(s, other) &&
+            hasStarted(other) &&
+            Date.parse(other.starts_at) > Date.parse(s.starts_at),
+        ),
+    )
+    .reverse();
+}
+
+type Tone = "live" | "started" | "next";
+
+const TONES: Record<Tone, { box: string; time: string; place: string }> = {
+  live: { box: "bg-white text-ink", time: "text-magenta-700", place: "text-muted" },
+  started: {
+    box: "border border-pink-on-dark bg-plum-800 text-white",
+    time: "text-pink-on-dark",
+    place: "text-on-dark-muted",
+  },
+  next: {
+    box: "bg-plum-800 text-white",
+    time: "text-pink-on-dark",
+    place: "text-on-dark-muted",
+  },
+};
 
 function SessionRow({
   session,
   rooms,
   zone,
   note,
-  live = false,
+  tone,
 }: {
   session: Session;
   rooms: Room[];
   zone: string;
   /** Shown at the end of the line, such as a countdown. */
   note?: string;
-  live?: boolean;
+  tone: Tone;
 }) {
   const { t } = useI18n();
+  const style = TONES[tone];
+  const time =
+    tone === "started"
+      ? t("screen.startedAt", { time: formatTime(session.starts_at, zone) })
+      : formatTimeRange(session.starts_at, session.ends_at, zone, t("schedule.endTba"));
   const room =
     rooms.find((r) => r.id === session.room_id)?.name ??
     (session.room_label_raw || t("schedule.roomTba"));
 
   return (
-    <li
-      className={`rounded-[0.6em] px-[0.9em] py-[0.55em] ${
-        live ? "bg-white text-ink" : "bg-plum-800 text-white"
-      }`}
-    >
+    <li className={`rounded-[0.6em] px-[0.9em] py-[0.55em] ${style.box}`}>
       <div
-        className={`flex items-baseline justify-between gap-[1em] text-[0.75em] font-bold ${
-          live ? "text-magenta-700" : "text-pink-on-dark"
-        }`}
+        className={`flex items-baseline justify-between gap-[1em] text-[0.75em] font-bold ${style.time}`}
       >
-        <p>{formatTimeRange(session.starts_at, session.ends_at, zone, t("schedule.endTba"))}</p>
+        <p>{time}</p>
         {note && <p>{note}</p>}
       </div>
       <h3 className="line-clamp-2 font-display text-[1.25em] leading-[1.15] font-extrabold">
         {session.title}
       </h3>
-      <p
-        className={`flex items-center gap-[0.35em] text-[0.8em] ${
-          live ? "text-muted" : "text-on-dark-muted"
-        }`}
-      >
+      <p className={`flex items-center gap-[0.35em] text-[0.8em] ${style.place}`}>
         <PinIcon className="size-[1em] shrink-0" />
         <span className="truncate">{[room, session.speakers.join(", ")].filter(Boolean).join(" · ")}</span>
       </p>
@@ -103,15 +140,24 @@ function Agenda({ event, now }: { event: EventDetail; now: Date }) {
   }
 
   const live = sessions.data.filter((s) => isLive(s, now));
+  const started = startedWithoutEnd(sessions.data, now, zone);
   const upcoming = sessions.data.filter((s) => Date.parse(s.starts_at) > now.getTime());
+
+  const shownLive = live.slice(0, MAX_CURRENT);
+  const shownStarted = started.slice(0, MAX_CURRENT - shownLive.length);
+  // Counted once, in the heading of the last of the two lists that is on screen.
+  const hiddenCurrent = live.length + started.length - shownLive.length - shownStarted.length;
+
   const today = dayKey(now, zone);
+  const isToday = (session: Session) => dayKey(session.starts_at, zone) === today;
+  const timeUntil = (session: Session) =>
+    formatDuration(Math.ceil((Date.parse(session.starts_at) - now.getTime()) / 60_000));
   /** A countdown for later today, otherwise the day it starts. */
-  const when = (session: Session) => {
-    const day = dayKey(session.starts_at, zone);
-    if (day !== today) return formatDay(day);
-    const minutes = Math.ceil((Date.parse(session.starts_at) - now.getTime()) / 60_000);
-    return t("nowNext.startsIn", { time: formatDuration(minutes) });
-  };
+  const when = (session: Session) =>
+    isToday(session)
+      ? t("nowNext.startsIn", { time: timeUntil(session) })
+      : formatDay(dayKey(session.starts_at, zone));
+  const inBreak = phase === "during" && live.length === 0 && started.length === 0;
 
   return (
     <div className="space-y-[1em]">
@@ -119,16 +165,40 @@ function Agenda({ event, now }: { event: EventDetail; now: Date }) {
         <p className="line-clamp-3 text-[0.9em] text-on-dark-muted">{event.description}</p>
       )}
       {sessions.data.length === 0 && <p>{t("schedule.notPublished")}</p>}
-      {live.length > 0 && (
-        <Section title={t("schedule.happeningNow")} hidden={live.length - MAX_LIVE}>
-          {live.slice(0, MAX_LIVE).map((session) => (
-            <SessionRow key={session.id} session={session} rooms={rooms.data} zone={zone} live />
+      {shownLive.length > 0 && (
+        <Section
+          title={t("schedule.happeningNow")}
+          hidden={shownStarted.length > 0 ? 0 : hiddenCurrent}
+        >
+          {shownLive.map((session) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              rooms={rooms.data}
+              zone={zone}
+              tone="live"
+            />
           ))}
         </Section>
       )}
-      {/* Between sessions, say so rather than leave a gap people have to interpret. */}
-      {phase === "during" && live.length === 0 && (
-        <p className="text-on-dark-muted">{t("schedule.nothingNow")}</p>
+      {shownStarted.length > 0 && (
+        <Section title={t("screen.startedEarlier")} hidden={hiddenCurrent}>
+          {shownStarted.map((session) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              rooms={rooms.data}
+              zone={zone}
+              tone="started"
+            />
+          ))}
+        </Section>
+      )}
+      {/* In a break, say how long the wait is. */}
+      {inBreak && upcoming[0] && isToday(upcoming[0]) && (
+        <p className="font-display text-[1.6em] leading-tight font-extrabold">
+          {t("screen.nextStartsIn", { time: timeUntil(upcoming[0]) })}
+        </p>
       )}
       {upcoming.length > 0 && (
         <Section title={t("screen.upNext")} hidden={0}>
@@ -139,6 +209,7 @@ function Agenda({ event, now }: { event: EventDetail; now: Date }) {
               rooms={rooms.data}
               zone={zone}
               note={when(session)}
+              tone="next"
             />
           ))}
         </Section>
@@ -184,11 +255,9 @@ export function TvBoard({ event }: { event: EventDetail }) {
         <aside className="w-[15em] justify-self-center rounded-[0.9em] bg-white p-[1em] text-center text-ink">
           <img src={qrUrl(url, 10)} alt={t("qr.title")} className="aspect-square w-full" />
           <p className="mt-[0.5em] font-display text-[1.2em] leading-tight font-extrabold">
-            {t("screen.scan")}
-          </p>
-          <p className="text-[0.75em] text-muted">
             {event.has_map ? t("screen.scanMap") : t("screen.scanRooms")}
           </p>
+          <p className="text-[0.75em] text-muted">{t("screen.onPhone")}</p>
           {/* For anyone who cannot scan. */}
           <p className="mt-[0.6em] text-[0.6em] break-all text-muted">{url}</p>
         </aside>

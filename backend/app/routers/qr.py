@@ -1,8 +1,7 @@
 """QR codes as SVG.
 
-The participant app asks for a code only when someone opens the share sheet, so
-the endpoint stays cheap. Responses are immutable for a given query string, which
-is why they can be cached for a year.
+The organiser's TV screen shows one. Responses are immutable for a given query
+string, which is why they can be cached for a year.
 """
 
 from typing import Annotated

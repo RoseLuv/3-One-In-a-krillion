@@ -96,7 +96,6 @@ const en = {
   "room.progress": "Session progress",
   "room.minutesLeft": "{count} min left",
   "room.missing": "This room does not exist.",
-  "room.qr": "Show a QR code for this room",
 
   "map.title": "Venue map",
   "map.floor": "Floor",
@@ -158,10 +157,7 @@ const en = {
   "nowNext.timeLeft": "{time} left",
   "nowNext.startsIn": "in {time}",
 
-  "qr.button": "QR code",
   "qr.title": "QR code",
-  "qr.hint": "Scan to open {name} on your phone.",
-  "qr.download": "Download SVG",
 
   "nav.home": "Home",
   "nav.saved": "Saved",
@@ -235,9 +231,12 @@ const en = {
   "screen.welcome": "Welcome",
   "screen.upNext": "Up next",
   "screen.more": "+{count} more",
-  "screen.scan": "Scan to join in",
-  "screen.scanMap": "The schedule and venue map on your phone.",
-  "screen.scanRooms": "The schedule and rooms on your phone.",
+  "screen.scanMap": "Scan for schedule and map",
+  "screen.scanRooms": "Scan for schedule and rooms",
+  "screen.onPhone": "Opens on your phone.",
+  "screen.startedEarlier": "Started earlier today",
+  "screen.startedAt": "Started at {time}",
+  "screen.nextStartsIn": "Next session starts in {time}.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -313,7 +312,6 @@ const sk: Record<MessageKey, string> = {
   "room.progress": "Priebeh prednášky",
   "room.minutesLeft": "zostáva {count} min",
   "room.missing": "Táto miestnosť neexistuje.",
-  "room.qr": "Zobraziť QR kód miestnosti",
 
   "map.title": "Mapa priestorov",
   "map.floor": "Podlažie",
@@ -375,10 +373,7 @@ const sk: Record<MessageKey, string> = {
   "nowNext.timeLeft": "zostáva {time}",
   "nowNext.startsIn": "o {time}",
 
-  "qr.button": "QR kód",
   "qr.title": "QR kód",
-  "qr.hint": "Naskenujte a otvorte {name} v telefóne.",
-  "qr.download": "Stiahnuť SVG",
 
   "nav.home": "Domov",
   "nav.saved": "Uložené",
@@ -452,9 +447,12 @@ const sk: Record<MessageKey, string> = {
   "screen.welcome": "Vitajte",
   "screen.upNext": "Bude nasledovať",
   "screen.more": "+{count} ďalších",
-  "screen.scan": "Naskenujte a pridajte sa",
-  "screen.scanMap": "Program a mapa priestorov v telefóne.",
-  "screen.scanRooms": "Program a miestnosti v telefóne.",
+  "screen.scanMap": "Naskenujte: program a mapa",
+  "screen.scanRooms": "Naskenujte: program a miestnosti",
+  "screen.onPhone": "Otvorí sa vo vašom telefóne.",
+  "screen.startedEarlier": "Začalo sa dnes skôr",
+  "screen.startedAt": "Začiatok o {time}",
+  "screen.nextStartsIn": "Ďalšia prednáška začína o {time}.",
 };
 
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = { en, sk };

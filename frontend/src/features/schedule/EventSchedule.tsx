@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { EventDetail, Session } from "../../api/types";
 import { AppHeader } from "../../components/AppHeader";
 import { ShareIcon } from "../../components/icons";
-import { QrCodeButton } from "../../components/QrCode";
 import { EmptyState } from "../../components/ui";
 import { useI18n } from "../../lib/i18n";
 import { eventUrl, usePageMeta } from "../../lib/pageMeta";
@@ -197,12 +196,7 @@ export function EventSchedule() {
         eyebrow={eyebrow}
         title={t("schedule.title")}
         meta={[event.venue_name, t("schedule.timesIn", { zone })].filter(Boolean).join(" · ")}
-        action={
-          <div className="flex shrink-0 items-center gap-1">
-            <QrCodeButton url={eventUrl(event.slug)} name={event.name} variant="light" />
-            <ShareButton event={event} />
-          </div>
-        }
+        action={<ShareButton event={event} />}
         width={view === "timeline" ? "max-w-7xl" : "max-w-3xl"}
       />
       <div

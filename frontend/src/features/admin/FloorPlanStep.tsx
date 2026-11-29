@@ -7,41 +7,69 @@ import { RoomsEditor } from "./RoomsEditor";
 import { useAdminMutation } from "./useAdminMutation";
 import { useCreateBlankFloor } from "./useCreateBlankFloor";
 
+/** The lowest level from the ground up that has no floor yet. */
+function freeLevel(taken: number[]): number {
+  let level = 0;
+  while (taken.includes(level)) level += 1;
+  return level;
+}
+
 export function FloorPlanStep({ eventId }: { eventId: number }) {
   const plans = useAdminFloorPlans(eventId);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [level, setLevel] = useState("0");
+  const [typedLevel, setTypedLevel] = useState<string | null>(null);
   const [label, setLabel] = useState("");
   const [page, setPage] = useState("1");
-  const tooLarge = file !== null && file.size > MAX_UPLOAD_MB * 1024 * 1024;
+  const [tooLarge, setTooLarge] = useState(false);
 
+  // Until the organiser types a number, offer one that is not taken.
+  const suggested = freeLevel(plans.data?.map((p) => p.level) ?? []);
+  const level = typedLevel ?? String(suggested);
+  const chosenLevel = () => (level === "" ? suggested : Number(level));
+
+  /** Ready for the next floor. */
+  const resetForm = () => {
+    setTypedLevel(null);
+    setLabel("");
+    setPage("1");
+  };
   const upload = useAdminMutation(
     eventId,
-    (selected: File) => {
+    (file: File) => {
       const form = new FormData();
-      form.set("file", selected);
-      form.set("level", level);
+      form.set("file", file);
+      form.set("level", String(chosenLevel()));
       form.set("label", label);
-      form.set("page", page);
+      form.set("page", page || "1");
       return adminRequest<UploadedFloorPlan>(`/events/${eventId}/floor-plans`, {
         method: "POST",
         form,
       });
     },
-    (plan) => resetForm(plan.level),
+    resetForm,
   );
-  const blank = useCreateBlankFloor(eventId, (plan) => resetForm(plan.level));
-  /** Ready for the next floor up. */
-  const resetForm = (addedLevel: number) => {
-    setFile(null);
-    if (fileInput.current) fileInput.current.value = "";
-    setLevel(String(addedLevel + 1));
-    setLabel("");
-  };
+  const blank = useCreateBlankFloor(eventId, resetForm);
+  const adding = upload.isPending || blank.isPending;
   const remove = useAdminMutation(eventId, (id: number) =>
     adminRequest(`/floor-plans/${id}`, { method: "DELETE" }),
   );
+
+  /** Choosing a file uploads it straight away. */
+  const chooseFile = (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = ""; // so the same file can be chosen again
+    if (!file) return;
+    blank.reset();
+    upload.reset();
+    const oversized = file.size > MAX_UPLOAD_MB * 1024 * 1024;
+    setTooLarge(oversized);
+    if (!oversized) upload.mutate(file);
+  };
+  const startBlank = () => {
+    upload.reset();
+    setTooLarge(false);
+    blank.mutate({ level: chosenLevel(), label });
+  };
 
   return (
     <div className="space-y-3">
@@ -49,8 +77,8 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
         <div>
           <h2 className="font-semibold">Floor plans (optional)</h2>
           <p className="text-sm text-muted">
-            One plan per floor, as PDF, PNG or JPG. No plan? Start a blank floor and draw it
-            yourself. Skip this to run the event as a room list.
+            Add each floor by uploading its plan (PDF, PNG or JPG), or draw it from blank. Skip
+            this to run the event as a room list.
           </p>
           <p className="text-sm text-muted">
             An upload is a private reference. Participants never see it: their map shows your
@@ -85,30 +113,16 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
           ))}
         </ul>
 
-        <form
-          className="grid items-end gap-2 sm:grid-cols-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (file) upload.mutate(file);
-          }}
-        >
-          <Field label="Plan file" className="sm:col-span-4">
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
-          </Field>
+        <h3 className="text-sm font-bold">Add a floor</h3>
+        <div className="grid gap-2 sm:grid-cols-3">
           <Field label="Level number">
             <input
               className="input"
               type="number"
               min={-20}
               max={200}
-              required
               value={level}
-              onChange={(e) => setLevel(e.target.value)}
+              onChange={(e) => setTypedLevel(e.target.value)}
             />
           </Field>
           <Field label="Floor label">
@@ -120,29 +134,38 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
               onChange={(e) => setLabel(e.target.value)}
             />
           </Field>
-          <Field label="PDF page">
+          <Field label="PDF page (uploads only)">
             <input
               className="input"
               type="number"
               min={1}
-              required
               value={page}
               onChange={(e) => setPage(e.target.value)}
             />
           </Field>
-          <button className="btn-primary" disabled={!file || tooLarge || upload.isPending}>
-            {upload.isPending ? "Rendering…" : "Upload plan"}
-          </button>
-          {/* Uses the level and label above; the file and page do not apply. */}
+        </div>
+
+        {/* Two ways to add the floor. Each button does its job in one click. */}
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="btn-outline sm:col-span-4"
-            disabled={level === "" || blank.isPending}
-            onClick={() => blank.mutate({ level: Number(level), label })}
+            className="btn-primary"
+            disabled={adding}
+            onClick={() => fileInput.current?.click()}
           >
-            {blank.isPending ? "Adding…" : "Start blank floor (no upload)"}
+            {upload.isPending ? "Rendering…" : "Upload a plan"}
           </button>
-        </form>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            className="hidden"
+            onChange={(e) => chooseFile(e.target)}
+          />
+          <button type="button" className="btn-outline" disabled={adding} onClick={startBlank}>
+            {blank.isPending ? "Adding…" : "Draw from blank"}
+          </button>
+        </div>
         {tooLarge && <p className="text-sm text-red-700">The limit is {MAX_UPLOAD_MB} MB.</p>}
         <ErrorNote error={upload.error ?? blank.error} />
         {upload.data && upload.data.page_count > 1 && (

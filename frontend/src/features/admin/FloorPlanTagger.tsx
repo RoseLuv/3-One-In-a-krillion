@@ -429,11 +429,13 @@ export function FloorPlanTagger({
           </div>
         </div>
 
-        <OriginalPlanControls plan={original} />
+        {!plan.is_blank && <OriginalPlanControls plan={original} />}
         {!hasContent(plan.drawing) && !original.shown && (
           <p className="rounded-control bg-violet-tint p-3 text-xs text-muted-2">
-            This floor has no drawing yet. Make one in the Floor drawing step, or show the
-            original plan to tag rooms over it.
+            This floor has no drawing yet. Make one in the Floor drawing step
+            {plan.is_blank
+              ? " so you can see where the rooms go."
+              : ", or show the original plan to tag rooms over it."}
           </p>
         )}
 
@@ -564,7 +566,7 @@ export function FloorPlanTagger({
       </div>
 
       <aside className="space-y-3">
-        {!selected && (
+        {!selected && !plan.is_blank && (
           <AiPlanAssist
             eventId={eventId}
             plan={plan}

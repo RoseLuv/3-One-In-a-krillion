@@ -37,8 +37,8 @@ export function TagStep({
     return (
       <div className="space-y-3">
         <EmptyState>
-          Upload a floor plan first. Without one, the event runs as a room list and there is
-          nothing to tag.
+          Add a floor first, by uploading a plan or starting a blank one. Without a floor, the
+          event runs as a room list and there is nothing to tag.
         </EmptyState>
         <button className="btn-primary" onClick={onAddFloor}>
           <PlusIcon className="size-4" />

@@ -12,7 +12,7 @@ export function stepText(step: Step, published: boolean): { title: string; intro
     "floor-plans": {
       title: "Floor plans and rooms",
       intro:
-        "Upload a plan for each floor, or list rooms by hand if you have no plan. Uploaded plans stay private to organisers.",
+        "Upload a plan for each floor or start a blank one to draw. For no map, just list rooms by hand. Uploaded plans stay private to organisers.",
     },
     draw: {
       title: "Draw your floor",

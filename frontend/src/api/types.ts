@@ -229,6 +229,8 @@ export interface AdminFloorPlan {
   status: PlanStatus;
   image_w: number;
   image_h: number;
+  /** Started as an empty canvas, so there is no uploaded plan to show or read. */
+  is_blank: boolean;
   geometry: (MapGeometry & { warnings?: string[] }) | null;
   drawing: Drawing | null;
   latest_job: AIJob | null;

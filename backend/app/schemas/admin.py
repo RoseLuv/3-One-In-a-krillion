@@ -333,6 +333,7 @@ class AdminFloorPlanOut(BaseModel):
     status: str
     image_w: int
     image_h: int
+    is_blank: bool  # started as an empty canvas, so there is no uploaded plan
     geometry: dict[str, Any] | None
     drawing: dict[str, Any] | None
     latest_job: AIJobOut | None
@@ -340,6 +341,14 @@ class AdminFloorPlanOut(BaseModel):
 
 class UploadedFloorPlanOut(AdminFloorPlanOut):
     page_count: int
+
+
+# Blank canvases are stored in their own folder, which is how they are recognised.
+BLANK_PLAN_FOLDER = "plans/blank"
+
+
+def is_blank_plan(plan: FloorPlan) -> bool:
+    return f"/{BLANK_PLAN_FOLDER}/" in plan.image_key
 
 
 def floor_plan_fields(plan: FloorPlan, latest_job: AIJob | None) -> dict[str, Any]:
@@ -350,6 +359,7 @@ def floor_plan_fields(plan: FloorPlan, latest_job: AIJob | None) -> dict[str, An
         "status": plan.status,
         "image_w": plan.image_w,
         "image_h": plan.image_h,
+        "is_blank": is_blank_plan(plan),
         "geometry": plan.geometry,
         "drawing": plan.drawing,
         "latest_job": job_out(latest_job) if latest_job else None,

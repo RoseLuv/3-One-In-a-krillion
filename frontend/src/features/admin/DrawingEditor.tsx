@@ -451,7 +451,7 @@ export function DrawingEditor({
         </label>
       </div>
 
-      <OriginalPlanControls plan={original} />
+      {!plan.is_blank && <OriginalPlanControls plan={original} />}
 
       {selected && (
         <div className="flex flex-wrap items-end gap-3 rounded-card border-[1.5px] border-magenta p-3">

@@ -6,6 +6,7 @@ import { EmptyState, ErrorNote, Loading } from "../../components/ui";
 import { AiPlanAssist } from "./AiPlanAssist";
 import { DrawingEditor } from "./DrawingEditor";
 import { mayDiscard } from "./unsaved";
+import { useCreateBlankFloor } from "./useCreateBlankFloor";
 
 export function DrawStep({
   eventId,
@@ -17,6 +18,7 @@ export function DrawStep({
   onAddFloor: () => void;
 }) {
   const plans = useAdminFloorPlans(eventId);
+  const blank = useCreateBlankFloor(eventId);
   const [planId, setPlanId] = useState<number | null>(null);
   // The AI's drawing, used until the refetched plan carries it; the editor remounts on it.
   const [traced, setTraced] = useState<{ planId: number; drawing: Drawing; n: number } | null>(null);
@@ -26,12 +28,23 @@ export function DrawStep({
     return (
       <div className="space-y-3">
         <EmptyState>
-          Add a floor first. Its uploaded plan sets the size of your drawing and stays private.
+          Add a floor first. Draw it on a blank canvas, or upload a plan to trace. An uploaded
+          plan stays private.
         </EmptyState>
-        <button className="btn-primary" onClick={onAddFloor}>
-          <PlusIcon className="size-4" />
-          Add floor
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            className="btn-primary"
+            disabled={blank.isPending}
+            onClick={() => blank.mutate({ level: 0, label: "" })}
+          >
+            <PlusIcon className="size-4" />
+            {blank.isPending ? "Adding…" : "Start blank floor"}
+          </button>
+          <button className="btn-outline" onClick={onAddFloor}>
+            Upload a plan
+          </button>
+        </div>
+        <ErrorNote error={blank.error} />
       </div>
     );
   }
@@ -57,17 +70,19 @@ export function DrawStep({
           ))}
         </div>
       )}
-      <AiPlanAssist
-        key={`ai-${plan.id}`}
-        eventId={eventId}
-        plan={plan}
-        findRooms={false}
-        onResult={(result) => {
-          if (result.drawing) {
-            setTraced({ planId: plan.id, drawing: result.drawing, n: (traced?.n ?? 0) + 1 });
-          }
-        }}
-      />
+      {!plan.is_blank && (
+        <AiPlanAssist
+          key={`ai-${plan.id}`}
+          eventId={eventId}
+          plan={plan}
+          findRooms={false}
+          onResult={(result) => {
+            if (result.drawing) {
+              setTraced({ planId: plan.id, drawing: result.drawing, n: (traced?.n ?? 0) + 1 });
+            }
+          }}
+        />
+      )}
       <DrawingEditor
         key={`${plan.id}-${traced?.planId === plan.id ? traced.n : 0}`}
         eventId={eventId}

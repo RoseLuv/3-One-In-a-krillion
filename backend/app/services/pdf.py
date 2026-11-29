@@ -136,6 +136,19 @@ async def render_floor_plan(data: bytes, extension: str, page_number: int) -> Re
         return await asyncio.to_thread(_render_image, data)
 
 
+def _blank_png(width: int, height: int) -> bytes:
+    pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, width, height), False)
+    pixmap.clear_with(255)  # white
+    return pixmap.tobytes("png")
+
+
+async def render_blank_plan(width: int, height: int) -> RenderedPlan:
+    """An empty canvas, for a floor that is drawn without an uploaded plan."""
+    async with _lock:
+        png = await asyncio.to_thread(_blank_png, width, height)
+    return RenderedPlan(png, width, height, 1)
+
+
 async def extract_pdf_text(data: bytes) -> str:
     """Fallback for AI adapters whose model cannot read PDFs directly."""
     async with _lock:

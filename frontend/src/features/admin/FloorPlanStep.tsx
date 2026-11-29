@@ -5,6 +5,7 @@ import { Badge, ErrorNote, Field } from "../../components/ui";
 import { MAX_UPLOAD_MB } from "./PdfUpload";
 import { RoomsEditor } from "./RoomsEditor";
 import { useAdminMutation } from "./useAdminMutation";
+import { useCreateBlankFloor } from "./useCreateBlankFloor";
 
 export function FloorPlanStep({ eventId }: { eventId: number }) {
   const plans = useAdminFloorPlans(eventId);
@@ -28,13 +29,16 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
         form,
       });
     },
-    (plan) => {
-      setFile(null);
-      if (fileInput.current) fileInput.current.value = "";
-      setLevel(String(plan.level + 1));
-      setLabel("");
-    },
+    (plan) => resetForm(plan.level),
   );
+  const blank = useCreateBlankFloor(eventId, (plan) => resetForm(plan.level));
+  /** Ready for the next floor up. */
+  const resetForm = (addedLevel: number) => {
+    setFile(null);
+    if (fileInput.current) fileInput.current.value = "";
+    setLevel(String(addedLevel + 1));
+    setLabel("");
+  };
   const remove = useAdminMutation(eventId, (id: number) =>
     adminRequest(`/floor-plans/${id}`, { method: "DELETE" }),
   );
@@ -45,10 +49,11 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
         <div>
           <h2 className="font-semibold">Floor plans (optional)</h2>
           <p className="text-sm text-muted">
-            One plan per floor, as PDF, PNG or JPG. Skip this to run the event as a room list.
+            One plan per floor, as PDF, PNG or JPG. No plan? Start a blank floor and draw it
+            yourself. Skip this to run the event as a room list.
           </p>
           <p className="text-sm text-muted">
-            The upload is a private reference. Participants never see it: their map shows your
+            An upload is a private reference. Participants never see it: their map shows your
             floor drawing, which you make in the next step.
           </p>
         </div>
@@ -61,7 +66,7 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
                 Level {plan.level}
                 {plan.label && ` – ${plan.label}`}
                 <span className="ml-2 font-normal text-muted">
-                  {plan.image_w} × {plan.image_h}px
+                  {plan.is_blank ? "Blank floor" : `${plan.image_w} × ${plan.image_h}px`}
                 </span>
               </span>
               <Badge tone={plan.status === "ready" ? "green" : "slate"}>{plan.status}</Badge>
@@ -128,9 +133,18 @@ export function FloorPlanStep({ eventId }: { eventId: number }) {
           <button className="btn-primary" disabled={!file || tooLarge || upload.isPending}>
             {upload.isPending ? "Rendering…" : "Upload plan"}
           </button>
+          {/* Uses the level and label above; the file and page do not apply. */}
+          <button
+            type="button"
+            className="btn-outline sm:col-span-4"
+            disabled={level === "" || blank.isPending}
+            onClick={() => blank.mutate({ level: Number(level), label })}
+          >
+            {blank.isPending ? "Adding…" : "Start blank floor (no upload)"}
+          </button>
         </form>
         {tooLarge && <p className="text-sm text-red-700">The limit is {MAX_UPLOAD_MB} MB.</p>}
-        <ErrorNote error={upload.error} />
+        <ErrorNote error={upload.error ?? blank.error} />
         {upload.data && upload.data.page_count > 1 && (
           <p className="text-sm text-amber-800">
             That PDF has {upload.data.page_count} pages. If the wrong one was rendered, delete the

@@ -2,7 +2,7 @@ import asyncio
 from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Response, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +13,7 @@ from app.config import get_settings
 from app.deps import CurrentManager, Db, OwnedEvent, OwnedPlan
 from app.models import AIJob, FloorPlan, Room, Session
 from app.schemas.admin import (
+    BLANK_PLAN_FOLDER,
     AdminFloorPlanOut,
     AdminRoomOut,
     AIJobOut,
@@ -21,13 +22,14 @@ from app.schemas.admin import (
     UploadedFloorPlanOut,
     admin_room,
     floor_plan_fields,
+    is_blank_plan,
     job_out,
 )
 from app.schemas.drawing import Drawing
 from app.services import geometry
 from app.services import rooms as room_service
 from app.services.linking import auto_link_sessions
-from app.services.pdf import DocumentError, detect_kind, render_floor_plan
+from app.services.pdf import DocumentError, detect_kind, render_blank_plan, render_floor_plan
 from app.services.plan_vectorize import vectorize
 from app.services.storage import get_storage, new_key
 from app.services.uploads import read_upload
@@ -53,6 +55,14 @@ async def list_floor_plans(event: OwnedEvent, db: Db) -> list[AdminFloorPlanOut]
     ]
 
 
+async def _ensure_level_free(db: AsyncSession, event_id: int, level: int) -> None:
+    taken = await db.scalar(
+        select(FloorPlan.id).where(FloorPlan.event_id == event_id, FloorPlan.level == level)
+    )
+    if taken is not None:
+        raise HTTPException(409, f"Level {level} already has a plan. Delete it first.")
+
+
 @router.post(
     "/events/{event_id}/floor-plans", response_model=UploadedFloorPlanOut, status_code=201
 )
@@ -64,11 +74,7 @@ async def upload_floor_plan(
     label: Annotated[str, Form(max_length=100)] = "",
     page: Annotated[int, Form(ge=1)] = 1,
 ) -> UploadedFloorPlanOut:
-    taken = await db.scalar(
-        select(FloorPlan.id).where(FloorPlan.event_id == event.id, FloorPlan.level == level)
-    )
-    if taken is not None:
-        raise HTTPException(409, f"Level {level} already has a plan. Delete it first.")
+    await _ensure_level_free(db, event.id, level)
 
     data = await read_upload(file, get_settings().max_upload_bytes)
     kind = detect_kind(data)
@@ -105,6 +111,43 @@ async def upload_floor_plan(
     )
 
 
+BLANK_WIDTH_PX = 2000
+BLANK_HEIGHT_PX = 1400
+
+
+class BlankFloorIn(BaseModel):
+    level: int = Field(default=0, ge=-20, le=200)
+    label: str = Field(default="", max_length=100)
+
+
+@router.post(
+    "/events/{event_id}/floor-plans/blank", response_model=AdminFloorPlanOut, status_code=201
+)
+async def create_blank_floor(body: BlankFloorIn, event: OwnedEvent, db: Db) -> AdminFloorPlanOut:
+    """A floor to draw by hand, with an empty canvas in place of an uploaded plan."""
+    await _ensure_level_free(db, event.id, body.level)
+    rendered = await render_blank_plan(BLANK_WIDTH_PX, BLANK_HEIGHT_PX)
+    # There is no upload, so one file serves as both the source and the rendered image.
+    key = new_key(event.id, BLANK_PLAN_FOLDER, "png")
+    await get_storage().save(key, rendered.png, "image/png")
+
+    plan = FloorPlan(
+        event_id=event.id,
+        level=body.level,
+        label=body.label.strip(),
+        source_key=key,
+        image_key=key,
+        image_w=rendered.width,
+        image_h=rendered.height,
+        status="uploaded",
+        geometry=None,
+        meters_per_px=None,
+    )
+    db.add(plan)
+    await db.commit()
+    return AdminFloorPlanOut(**floor_plan_fields(plan, None))
+
+
 @router.get("/floor-plans/{plan_id}/image")
 async def floor_plan_image(plan: OwnedPlan) -> Response:
     return Response(
@@ -131,7 +174,7 @@ async def delete_floor_plan(plan: OwnedPlan, db: Db) -> Response:
     for room in await db.scalars(select(Room).where(Room.floor_plan_id == locked.id)):
         room.floor_plan_id = None
         room.outline = None
-    keys = [locked.source_key, locked.image_key]
+    keys = {locked.source_key, locked.image_key}  # the same file for a blank floor
     await db.flush()
     await db.delete(locked)
     await db.commit()
@@ -325,6 +368,9 @@ async def analyze_plan(
     Floor drawing step. Rooms are only proposed: nothing is tagged until the manager saves.
     """
     room_service.ensure_not_building(plan)
+    if is_blank_plan(plan):
+        # Tracing an empty image would replace the hand-made drawing with nothing.
+        raise HTTPException(409, "This floor started blank, so there is no plan to read.")
     warnings: list[str] = []
     drawing = None
     if body.draw:

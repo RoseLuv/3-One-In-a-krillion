@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import type { Session } from "../../api/types";
 import { ArrowRightIcon } from "../../components/icons";
 import { useI18n } from "../../lib/i18n";
-import { formatTime, isLive } from "../../lib/time";
+import { formatDuration, formatTime, isLive } from "../../lib/time";
 import { roomPath, useEventData } from "./eventData";
 
 /** What is on now, or what starts next: one line, at the top of every event page. */
@@ -24,9 +24,9 @@ function Row({ session, now }: { session: Session; now: Date }) {
   const minutes = live
     ? Math.ceil((Date.parse(session.ends_at!) - now.getTime()) / 60_000)
     : Math.ceil((Date.parse(session.starts_at) - now.getTime()) / 60_000);
-  const timing = live
-    ? t("nowNext.minutesLeft", { count: minutes })
-    : t("nowNext.inMinutes", { count: minutes });
+  const timing = t(live ? "nowNext.timeLeft" : "nowNext.startsIn", {
+    time: formatDuration(minutes),
+  });
   const where = session.room_code
     ? roomPath(event.slug, session.room_code)
     : `/e/${event.slug}/schedule`;

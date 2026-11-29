@@ -89,6 +89,25 @@ export function formatTimeRange(
   return `${formatTime(start, timeZone)}–${formatTime(end, timeZone)}${suffix}`;
 }
 
+/** A countdown such as "45 min", "3 h 20 min" or "13 days 2 h". */
+export function formatDuration(totalMinutes: number): string {
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) {
+    // Intl picks the right word for the count, which matters in Slovak.
+    const dayText = new Intl.NumberFormat(currentLocale, {
+      style: "unit",
+      unit: "day",
+      unitDisplay: "long",
+    }).format(days);
+    // Days away, the minutes no longer matter.
+    return hours > 0 ? `${dayText} ${hours} h` : dayText;
+  }
+  if (hours > 0) return minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`;
+  return `${minutes} min`;
+}
+
 interface Timed {
   starts_at: string;
   ends_at: string | null;

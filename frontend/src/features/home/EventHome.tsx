@@ -18,6 +18,7 @@ import { useDone } from "../../lib/readiness";
 import {
   dayKey,
   formatDay,
+  formatDuration,
   formatShortRange,
   formatTime,
   isLive,
@@ -393,7 +394,7 @@ function During({ now }: { now: Date }) {
               </p>
               <p className="text-on-dark-muted">
                 {dayKey(nextSlot[0].starts_at, event.timezone) === today
-                  ? t("nowNext.inMinutes", { count: minutesToNext })
+                  ? t("nowNext.startsIn", { time: formatDuration(minutesToNext) })
                   : formatDay(dayKey(nextSlot[0].starts_at, event.timezone))}
               </p>
             </div>

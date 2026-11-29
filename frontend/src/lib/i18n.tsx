@@ -155,8 +155,8 @@ const en = {
   "toast.started": "Started",
 
   "nowNext.label": "Now and next",
-  "nowNext.minutesLeft": "{count} min left",
-  "nowNext.inMinutes": "in {count} min",
+  "nowNext.timeLeft": "{time} left",
+  "nowNext.startsIn": "in {time}",
 
   "qr.button": "QR code",
   "qr.title": "QR code",
@@ -366,8 +366,8 @@ const sk: Record<MessageKey, string> = {
   "toast.started": "Začalo",
 
   "nowNext.label": "Teraz a ďalej",
-  "nowNext.minutesLeft": "zostáva {count} min",
-  "nowNext.inMinutes": "o {count} min",
+  "nowNext.timeLeft": "zostáva {time}",
+  "nowNext.startsIn": "o {time}",
 
   "qr.button": "QR kód",
   "qr.title": "QR kód",
